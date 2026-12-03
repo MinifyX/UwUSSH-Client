@@ -392,11 +392,6 @@
   }
 }
 
-/* In the files panel: the server side only, in one column. */
-.file-panes[data-compact] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* A narrow pane (the files panel) keeps name and size; date and rights go. */
 .file-pane {
   container: file-pane / inline-size;
@@ -429,15 +424,6 @@
   .file-actions .transfer-button {
     margin-left: auto;
   }
-}
-
-/* The panel sits under the toolbar that already names the login. */
-.files-panel .file-pane-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .files-panel .file-scene {
