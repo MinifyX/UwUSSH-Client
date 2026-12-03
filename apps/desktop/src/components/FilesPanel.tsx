@@ -24,8 +24,8 @@ type Props = {
 };
 
 /**
- * The server's files next to its terminal: the file browser's server side in
- * one column, on a connection of its own. Mounted only while it is open, so
+ * The file browser next to the terminal: this computer left, the server
+ * right, on a connection of its own. Mounted only while it is open, so
  * closing it closes that connection. The terminal refits by itself (its
  * resize observer) when the panel comes, goes or changes width.
  */
@@ -43,7 +43,7 @@ export function FilesPanel({ host, open, onClose }: Props) {
         <span className="spacer" />
         <IconButton size="sm" icon={ICONS.close} label={t('Dateien schließen')} onClick={onClose} />
       </div>
-      <FileBrowser host={host} open={open} onLive={() => undefined} compact />
+      <FileBrowser host={host} open={open} onLive={() => undefined} />
     </aside>
   );
 }

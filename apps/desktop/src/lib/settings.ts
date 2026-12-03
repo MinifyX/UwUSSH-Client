@@ -100,9 +100,9 @@ export const FONT_SIZE_MAX = 32;
 export const SIDEBAR_WIDTH = 268;
 export const SIDEBAR_MIN = 190;
 export const SIDEBAR_MAX = 560;
-export const FILES_PANEL_WIDTH = 320;
-export const FILES_PANEL_MIN = 240;
-export const FILES_PANEL_MAX = 720;
+export const FILES_PANEL_WIDTH = 640;
+export const FILES_PANEL_MIN = 480;
+export const FILES_PANEL_MAX = 1200;
 export const SCROLLBACK_CHOICES = [1_000, 10_000, 50_000] as const;
 export const HIGHLIGHT_COLORS: readonly HighlightColor[] = [
   'red',
