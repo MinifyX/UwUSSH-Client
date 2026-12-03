@@ -39,6 +39,7 @@ import { hasPrimaryModifier } from '../lib/keymap';
 import { platform } from '../lib/platform';
 import type { HostRecord } from '../lib/session';
 import { desktop, withKeys } from '../lib/shortcuts';
+import { ContextMenu, type MenuItem } from './ContextMenu';
 import { Modal } from './Modal';
 import { NyuScene } from './nyu/scenes';
 
@@ -214,6 +215,26 @@ export function FileBrowser({ host, open, onLive, compact = false }: Props) {
       .then(() => localPlaces())
       .then(setPlaces)
       .catch((e) => setNotice(describeFilesFailure(asFilesFailure(e))));
+
+  /**
+   * Download into a folder picked in a panel, starting at the local side's
+   * folder. In the store build the pick is what lets the app write there.
+   */
+  const downloadTo = (sources: string[]) =>
+    void pickLocalFolder(panesRef.current.local.path)
+      .then(async (picked) => {
+        if (!picked) return;
+        copy('remote', sources, 'local', picked.path);
+        setPlaces(await localPlaces());
+      })
+      .catch((e) => setNotice(describeFilesFailure(asFilesFailure(e))));
+
+  /** Into the local side's folder; without one (the store build's sandbox may give none) a panel asks. */
+  const download = (sources: string[]) => {
+    const folder = panesRef.current.local.path;
+    if (folder) copy('remote', sources, 'local', folder);
+    else downloadTo(sources);
+  };
 
   const pickedHere = places.find((p) => p.kind === 'picked' && p.path === local.path);
 
@@ -643,16 +664,11 @@ export function FileBrowser({ host, open, onLive, compact = false }: Props) {
                   })
               : undefined
           }
-          onTransfer={() => copy('remote', selectedPaths('remote'), 'local', local.path)}
+          onTransfer={() => download(selectedPaths('remote'))}
+          onTransferTo={() => downloadTo(selectedPaths('remote'))}
           transferLabel={t('Herunterladen')}
           transferIcon="download"
-          // The store build's sandbox may give no home folder: then there is nowhere to save.
-          canTransfer={remoteReady && Boolean(local.path)}
-          transferHint={
-            local.path
-              ? undefined
-              : t('Zum Herunterladen fehlt ein lokaler Ordner: im Dateien-Tab einen wählen.')
-          }
+          canTransfer={remoteReady}
           onDragOut={(sources, target) => copy('remote', sources, target.side, target.folder)}
           placeholder={
             opening ? (
@@ -908,8 +924,8 @@ type PaneProps = {
   transferLabel: string;
   transferIcon: 'upload' | 'download';
   canTransfer: boolean;
-  /** Why the transfer button is off, shown next to it. */
-  transferHint?: string;
+  /** Download into a folder picked in a panel; only the server side has it. */
+  onTransferTo?: () => void;
   onDragOut: (sources: string[], target: { side: Side; folder: string }) => void;
 };
 
@@ -917,7 +933,42 @@ function FilePane(props: PaneProps) {
   useLanguage();
   const { side, pane } = props;
   const [pathInput, setPathInput] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const selectedEntries = pane.entries.filter((e) => pane.selected.has(e.name));
+  const canTransfer = props.canTransfer && selectedEntries.length > 0;
+
+  const menuItems = (): MenuItem[] => [
+    {
+      label: props.transferLabel,
+      icon: props.transferIcon === 'upload' ? ICONS.upload : ICONS.download,
+      disabled: !canTransfer,
+      onSelect: props.onTransfer,
+    },
+    ...(props.onTransferTo
+      ? [
+          {
+            label: t('Herunterladen nach…'),
+            icon: ICONS.folderOpen,
+            disabled: !canTransfer,
+            onSelect: props.onTransferTo,
+          },
+        ]
+      : []),
+    'separator',
+    {
+      label: t('Umbenennen'),
+      icon: ICONS.edit,
+      disabled: selectedEntries.length !== 1,
+      onSelect: () => props.onRename(selectedEntries[0]!),
+    },
+    {
+      label: t('Löschen'),
+      icon: ICONS.delete,
+      danger: true,
+      disabled: selectedEntries.length === 0,
+      onSelect: () => props.onDelete(selectedEntries),
+    },
+  ];
 
   const select = (entry: Entry, event: React.MouseEvent | React.KeyboardEvent) => {
     props.onChange((current) => {
@@ -1057,6 +1108,14 @@ function FilePane(props: PaneProps) {
             if (event.key === 'F2' && selectedEntries.length === 1)
               props.onRename(selectedEntries[0]!);
             if (event.key === 'Backspace' && !event.metaKey) props.onUp();
+            if (
+              (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) &&
+              selectedEntries.length > 0
+            ) {
+              event.preventDefault();
+              const rect = event.currentTarget.getBoundingClientRect();
+              setMenu({ x: rect.left + 24, y: rect.top + 24 });
+            }
             if (event.key === 'a' && hasPrimaryModifier(event, platform())) {
               event.preventDefault();
               props.onChange((current) => ({
@@ -1097,6 +1156,7 @@ function FilePane(props: PaneProps) {
               onContextMenu={(event) => {
                 event.preventDefault();
                 if (!pane.selected.has(entry.name)) select(entry, event);
+                setMenu({ x: event.clientX, y: event.clientY });
               }}
             >
               <span className="file-name" role="gridcell">
@@ -1139,7 +1199,6 @@ function FilePane(props: PaneProps) {
               ? t('1 Eintrag')
               : t('{n} Einträge', { n: pane.entries.length })}
         </span>
-        {props.transferHint && <span className="file-hint">{props.transferHint}</span>}
         <span className="spacer" />
         <IconButton
           icon={ICONS.edit}
@@ -1166,17 +1225,35 @@ function FilePane(props: PaneProps) {
           disabled={selectedEntries.length === 0}
           onClick={() => props.onDelete(selectedEntries)}
         />
+        {props.onTransferTo && (
+          <IconButton
+            icon={ICONS.folderOpen}
+            size="sm"
+            label={t('Herunterladen nach…')}
+            disabled={!canTransfer}
+            onClick={props.onTransferTo}
+          />
+        )}
         <Button
           variant="primary"
           size="sm"
           icon={props.transferIcon === 'upload' ? ICONS.upload : ICONS.download}
           className="transfer-button"
-          disabled={!props.canTransfer || selectedEntries.length === 0}
+          disabled={!canTransfer}
           onClick={props.onTransfer}
         >
           {props.transferLabel}
         </Button>
       </footer>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          items={menuItems()}
+          label={t('Aktionen')}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </section>
   );
 }

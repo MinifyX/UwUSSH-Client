@@ -299,12 +299,6 @@
 }
 
 .file-count,
-.file-hint {
-  padding-left: 4px;
-  font-size: var(--uwu-text-caption);
-  color: var(--uwu-muted);
-}
-
 .transfer-button {
   margin-left: 4px;
 }
