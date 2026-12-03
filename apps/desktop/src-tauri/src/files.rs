@@ -510,9 +510,16 @@ fn picked_place(path: PathBuf) -> Place {
 /// Mac App Store build that is how a folder becomes reachable at all: it is
 /// remembered (a security-scoped bookmark) and listed in [`local_places`]
 /// from then on. Elsewhere it is a quick way to a folder, nothing is kept.
+/// The panel opens in `start` when given (the folder a download goes to).
 #[tauri::command]
-pub(crate) async fn local_pick_folder(app: AppHandle) -> Result<Option<Place>, SftpError> {
-    let Some(dir) = crate::dialogs::folder(&app, "Ordner für den Dateibrowser", None).await else {
+pub(crate) async fn local_pick_folder(
+    app: AppHandle,
+    start: Option<String>,
+) -> Result<Option<Place>, SftpError> {
+    let start = start.filter(|s| !s.is_empty()).map(PathBuf::from);
+    let Some(dir) =
+        crate::dialogs::folder(&app, "Ordner für den Dateibrowser", start.as_deref()).await
+    else {
         return Ok(None);
     };
     crate::sandbox_access::add_place(&dir);

@@ -66,9 +66,12 @@ export function pickKeyPath(): Promise<string | null> {
   return invoke<string | null>('pick_key_path');
 }
 
-/** A folder for the file browser's local side; listed by `local_places` in the store build. */
-export function pickLocalFolder(): Promise<PickedPlace | null> {
-  return invoke<PickedPlace | null>('local_pick_folder');
+/**
+ * A folder for the file browser's local side; listed by `local_places` in the
+ * store build. The panel opens in `start` when given.
+ */
+export function pickLocalFolder(start?: string): Promise<PickedPlace | null> {
+  return invoke<PickedPlace | null>('local_pick_folder', { start: start || null });
 }
 
 /** Takes a picked folder off the local places again (store build). */
