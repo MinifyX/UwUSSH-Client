@@ -391,13 +391,14 @@ function releaseBody(aurLive) {
       'Fedora / openSUSE',
       `${code('UwUSSH-linux-x64.rpm')} · ARM: ${code('UwUSSH-linux-arm64.rpm')}`,
     ],
-    // The AUR package only once it exists there; AUR registration can be closed for a while.
+    // The AUR package once it exists there (AUR registration can be closed for
+    // a while); until then UwUSSH's own pacman repository (.github/workflows/pacman.yml).
     aurLive
       ? ['Arch Linux', 'Arch Linux', 'AUR: `yay -S uwussh-bin`']
       : [
-          'Arch Linux',
-          'Arch Linux',
-          `${code('UwUSSH-linux-x64-portable.tar.gz')} (AUR: ${code('uwussh-bin')} folgt / coming)`,
+          'Arch / CachyOS',
+          'Arch / CachyOS',
+          `[pacman-Repo / pacman repository](${guide}#linux): ${code('uwussh-bin')}`,
         ],
     [
       'Linux portabel',

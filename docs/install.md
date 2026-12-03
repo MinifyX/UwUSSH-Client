@@ -23,7 +23,7 @@ always gets the newest stable one.
 | macOS (Intel & Apple chip) | `UwUSSH-macos-universal.dmg`                                        |
 | Ubuntu / Debian            | `UwUSSH-linux-x64.deb` · ARM: `UwUSSH-linux-arm64.deb`              |
 | Fedora / openSUSE          | `UwUSSH-linux-x64.rpm` · ARM: `UwUSSH-linux-arm64.rpm`              |
-| Arch Linux                 | AUR: `yay -S uwussh-bin`                                            |
+| Arch, CachyOS, Manjaro     | UwUSSH's own pacman repository — see [Linux](#linux)                |
 | Linux, portable            | `UwUSSH-linux-x64-portable.tar.gz` · ARM: `…-arm64-portable.tar.gz` |
 
 The `UwUSSH-update-…` files next to them are for the in-app updater; you
@@ -83,8 +83,22 @@ installs it on **Restart now**, asking for the administrator password.
 Uninstall with `sudo apt remove uwussh` or `sudo dnf remove uwussh`.
 UwUKeygen, the key generator, only comes with the Windows and macOS setups.
 
-**Arch Linux:** `yay -S uwussh-bin` (or any other AUR helper). pacman updates
-it, not UwUSSH itself.
+**Arch and everything built on it** (CachyOS, EndeavourOS, Manjaro): UwUSSH
+comes from its own pacman repository, because the AUR takes no new accounts at
+the moment. Every release builds it, signs it and puts it on the `pacman`
+branch of this repository. Once, to trust its key and add it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MinifyX/UwUSSH-Client/main/packaging/pacman/uwussh.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 7BAC67F81B2B81E5FC7CE0BD7A95270FAFF97A10
+printf '\n[uwussh]\nServer = https://raw.githubusercontent.com/MinifyX/UwUSSH-Client/pacman/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu uwussh-bin
+```
+
+The fingerprint is `7BAC 67F8 1B2B 81E5 FC7C  E0BD 7A95 270F AFF9 7A10`; check
+it against the one here rather than against the key you just downloaded. From
+then on `sudo pacman -Syu` updates UwUSSH with everything else. Uninstall with
+`sudo pacman -R uwussh-bin`.
 
 **Portable:** unpack `UwUSSH-linux-x64-portable.tar.gz` anywhere and start
 `./UwUSSH/uwussh`. It brings its own WebKit, installs nothing and doesn't
@@ -188,7 +202,7 @@ holt also immer die neueste stabile.
 | macOS (Intel & Apple-Chip) | `UwUSSH-macos-universal.dmg`                                        |
 | Ubuntu / Debian            | `UwUSSH-linux-x64.deb` · ARM: `UwUSSH-linux-arm64.deb`              |
 | Fedora / openSUSE          | `UwUSSH-linux-x64.rpm` · ARM: `UwUSSH-linux-arm64.rpm`              |
-| Arch Linux                 | AUR: `yay -S uwussh-bin`                                            |
+| Arch, CachyOS, Manjaro     | UwUSSHs eigenes pacman-Repo — siehe [Linux](#linux-1)               |
 | Linux, portabel            | `UwUSSH-linux-x64-portable.tar.gz` · ARM: `…-arm64-portable.tar.gz` |
 
 Die `UwUSSH-update-…`-Dateien daneben sind für den Updater in der App; du
@@ -253,8 +267,23 @@ Administrator-Passworts. Deinstallieren mit `sudo apt remove uwussh` bzw.
 `sudo dnf remove uwussh`. UwUKeygen, der Schlüssel-Generator, kommt nur mit
 den Setups für Windows und macOS.
 
-**Arch Linux:** `yay -S uwussh-bin` (oder ein anderer AUR-Helfer).
-Aktualisiert wird es von pacman, nicht von UwUSSH selbst.
+**Arch und alles, was darauf aufbaut** (CachyOS, EndeavourOS, Manjaro): UwUSSH
+kommt aus einem eigenen pacman-Repository, weil das AUR gerade keine neuen
+Konten annimmt. Jedes Release baut es, signiert es und legt es auf den Branch
+`pacman` dieses Repositorys. Einmal den Schlüssel vertrauen und das Repo
+eintragen:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MinifyX/UwUSSH-Client/main/packaging/pacman/uwussh.asc | sudo pacman-key --add -
+sudo pacman-key --lsign-key 7BAC67F81B2B81E5FC7CE0BD7A95270FAFF97A10
+printf '\n[uwussh]\nServer = https://raw.githubusercontent.com/MinifyX/UwUSSH-Client/pacman/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu uwussh-bin
+```
+
+Der Fingerabdruck ist `7BAC 67F8 1B2B 81E5 FC7C  E0BD 7A95 270F AFF9 7A10`;
+vergleich ihn mit dem hier, nicht mit dem Schlüssel, den du gerade geladen hast.
+Ab dann aktualisiert `sudo pacman -Syu` UwUSSH mit allem anderen. Deinstallieren
+mit `sudo pacman -R uwussh-bin`.
 
 **Portabel:** `UwUSSH-linux-x64-portable.tar.gz` irgendwo entpacken und
 `./UwUSSH/uwussh` starten. Bringt sein eigenes WebKit mit, installiert nichts
