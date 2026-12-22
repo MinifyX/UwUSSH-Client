@@ -99,7 +99,8 @@ ask first while connections are open (`uwu-macos`, `onMacQuit`).
 
 ## App icons
 
-`brand/` has UwUSSH's and UwUKeygen's app, taskbar, small and symbol icons.
+`brand/` has UwUSSH's and UwUKeygen's app, taskbar, small and symbol icons. The app and
+taskbar icons are the soft pink stickers from UwUSuite-Design (`brand/app-icons-v2`).
 `pnpm exec uwu-icons --brand ../../brand --name uwussh` in `apps/desktop` (and
 `--name uwukeygen` in `apps/keygen`) regenerates every platform file, the Dock
 icon in Apple's grid.

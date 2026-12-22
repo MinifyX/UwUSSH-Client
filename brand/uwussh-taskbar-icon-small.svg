@@ -1,22 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="UwUSSH: a terminal window with cat ears">
-  <title>UwUSSH</title>
-  <!--
-    16 and 24 px cut of uwussh-taskbar-icon.svg: thicker outlines, a smaller
-    screen so the pink frame stays visible, no dots, blush or inner ears.
-  -->
-  <g transform="translate(256 258) scale(1.3) translate(-256 -233)"><g stroke-linecap="round" stroke-linejoin="round">
-    <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="30">
-      <path d="M118 200 L132 100 Q135 82 151 91 L230 156 Z"/>
-      <path d="M394 200 L380 100 Q377 82 361 91 L282 156 Z"/>
-      <rect x="100" y="152" width="312" height="226" rx="50"/>
-    </g>
-    <g fill="#FF6FA6" stroke="#4B1D3F" stroke-width="26">
-      <path d="M118 200 L132 100 Q135 82 151 91 L230 156 Z"/>
-      <path d="M394 200 L380 100 Q377 82 361 91 L282 156 Z"/>
-    </g>
-    <rect x="100" y="152" width="312" height="226" rx="50" fill="#FF6FA6" stroke="#4B1D3F" stroke-width="26"/>
-    <rect x="136" y="184" width="240" height="160" rx="24" fill="#2A1531"/>
-    <path d="M176 222 L232 264 L176 306" fill="none" stroke="#FFB8D3" stroke-width="40"/>
-    <rect x="250" y="270" width="84" height="40" rx="16" fill="#FFD66E"/>
-  </g></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="1" stop-color="#F0EFF4" stop-opacity="1"/></linearGradient><linearGradient id="paper2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="1" stop-color="#FFE9F1" stop-opacity="1"/></linearGradient><linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9E6" stop-opacity="1"/><stop offset="0.55" stop-color="#FFB0CC" stop-opacity="1"/><stop offset="1" stop-color="#F285AC" stop-opacity="1"/></linearGradient><linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E27FA4" stop-opacity="1"/><stop offset="1" stop-color="#B25478" stop-opacity="1"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F3F8" stop-opacity="1"/><stop offset="1" stop-color="#A3A1B3" stop-opacity="1"/></linearGradient><linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2A38" stop-opacity="1"/><stop offset="1" stop-color="#17161F" stop-opacity="1"/></linearGradient><linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><linearGradient id="tile" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#FFF8FB" stop-opacity="1"/><stop offset="1" stop-color="#FFE3EE" stop-opacity="1"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A6" stop-opacity="1"/><stop offset="1" stop-color="#FFC94A" stop-opacity="1"/></linearGradient><filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+    <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#3A2B45" flood-opacity="0.25"/></filter><linearGradient id="heart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA9C8" stop-opacity="1"/><stop offset="1" stop-color="#FF6B9D" stop-opacity="1"/></linearGradient></defs><g transform="translate(256 256) scale(0.9) translate(-256 -256)"><g filter="url(#shadow)"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-linejoin="round" stroke-linecap="round"><rect x="44" y="80" width="424" height="348" rx="48" stroke-width="46"/>
+    
+    <circle cx="92" cy="120" r="11" stroke-width="46"/><circle cx="126" cy="120" r="11" stroke-width="46"/><circle cx="160" cy="120" r="11" stroke-width="46"/>
+    <rect x="76" y="152" width="360" height="244" rx="26" stroke-width="56"/>
+    <path d="M124 216 L184 260 L124 304" fill="none" stroke-width="72"/>
+    <rect x="208" y="288" width="96" height="26" rx="13" stroke-width="46"/></g></g><g fill="#2F2438" stroke="#2F2438" stroke-linejoin="round" stroke-linecap="round"><rect x="44" y="80" width="424" height="348" rx="48" stroke-width="10"/>
+    
+    <circle cx="92" cy="120" r="11" stroke-width="10"/><circle cx="126" cy="120" r="11" stroke-width="10"/><circle cx="160" cy="120" r="11" stroke-width="10"/>
+    <rect x="76" y="152" width="360" height="244" rx="26" stroke-width="20"/>
+    <path d="M124 216 L184 260 L124 304" fill="none" stroke-width="36"/>
+    <rect x="208" y="288" width="96" height="26" rx="13" stroke-width="10"/></g><rect x="44" y="80" width="424" height="348" rx="48" fill="url(#front)"/>
+    <rect x="44" y="80" width="424" height="90" rx="45" fill="url(#shine)" opacity="0.4"/>
+    <circle cx="92" cy="120" r="11" fill="#fff" opacity="0.75"/><circle cx="126" cy="120" r="11" fill="#fff" opacity="0.75"/><circle cx="160" cy="120" r="11" fill="#fff" opacity="0.75"/>
+    <rect x="76" y="152" width="360" height="244" rx="26" fill="url(#screen)" stroke="#2F2438" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M124 216 L184 260 L124 304" fill="none" stroke="#6FE3A4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="208" y="288" width="96" height="26" rx="13" fill="#FFFFFF"/></g></svg>
