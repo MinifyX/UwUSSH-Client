@@ -1,13 +1,16 @@
 import {
+  AccentPicker,
   Button,
   FONT_CHOICES,
   FONT_NAMES,
   FONT_STACKS,
+  type FontChoice,
   Icon,
   IconButton,
   ICONS,
   NavIndicator,
   NyuScene,
+  PasswordInput,
   Segmented,
   Select,
   SettingRow,
@@ -15,7 +18,6 @@ import {
   Tag,
   TextInput,
   Wordmark,
-  type FontChoice,
 } from '@uwusuite/design';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import pkg from '../../package.json';
@@ -241,6 +243,16 @@ function Appearance({ onRestartOnboarding }: { onRestartOnboarding: () => void }
             { value: 'normal', label: t('Normal') },
             { value: 'high', label: t('Hoch') },
           ]}
+        />
+      </Row>
+      <Row
+        label={t('Akzentfarbe')}
+        description={t('Knöpfe, Auswahl und Fokus. Das Terminal behält seine Farben.')}
+      >
+        <AccentPicker
+          label={t('Akzentfarbe')}
+          value={settings.accent}
+          onChange={(accent) => updateSettings({ accent })}
         />
       </Row>
       <Row
@@ -892,7 +904,7 @@ function Vault({ onChanged }: { onChanged: () => void }) {
           <ul>
             {keys.map((key) => (
               <li key={key.id}>
-                <Icon icon={ICONS.sshKey} className="text-pink-ink" />
+                <Icon icon={ICONS.sshKey} className="text-accent-ink" />
                 <span className="key-list-text">
                   <b>{key.label}</b>
                   <small>
@@ -1036,8 +1048,7 @@ function Vault({ onChanged }: { onChanged: () => void }) {
           </label>
           <label className="field">
             <span>{t('Passphrase für die Datei (optional)')}</span>
-            <input
-              type="password"
+            <PasswordInput
               value={dialog.passphrase}
               autoComplete="new-password"
               onChange={(e) => setDialog({ ...dialog, passphrase: e.target.value })}

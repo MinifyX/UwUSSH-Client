@@ -22,7 +22,6 @@ import {
   confirmedBefore,
   failureCase,
   filingGroups,
-  fingerprintRows,
   groupReadOnly,
   hasTeams,
   hostReadOnly,
@@ -348,16 +347,6 @@ test('how long an invite still runs', () => {
   assert.equal(left(0), null);
   assert.equal(left(-DAY), null);
   assert.equal(inviteRemaining(Number.NaN, now), null);
-});
-
-test('a fingerprint breaks into rows of four groups', () => {
-  assert.deepEqual(fingerprintRows('a1b2 c3d4 e5f6 0718 293a 4b5c 6d7e 8f90'), [
-    'a1b2 c3d4 e5f6 0718',
-    '293a 4b5c 6d7e 8f90',
-  ]);
-  assert.deepEqual(fingerprintRows('a1b2-c3d4-e5f6:0718-293a'), ['a1b2 c3d4 e5f6 0718', '293a']);
-  assert.deepEqual(fingerprintRows('aa bb cc', 2), ['aa bb', 'cc']);
-  assert.deepEqual(fingerprintRows(''), []);
 });
 
 test('failures: the known kinds pass, anything else is an error with its text', () => {

@@ -6,6 +6,7 @@ import {
   Icon,
   ICONS,
   NyuScene,
+  PasswordInput,
   Segmented,
   Select,
   Tag,
@@ -845,8 +846,7 @@ function ConnectForm({
       </label>
       <label className="field">
         <span>{fresh ? t('Neues Master-Passwort') : t('Master-Passwort deines Tresors')}</span>
-        <input
-          type="password"
+        <PasswordInput
           value={password}
           autoComplete={fresh ? 'new-password' : 'current-password'}
           onChange={(e) => setPassword(e.target.value)}
@@ -855,8 +855,7 @@ function ConnectForm({
       {fresh && (
         <label className="field">
           <span>{t('Wiederholen')}</span>
-          <input
-            type="password"
+          <PasswordInput
             value={repeat}
             autoComplete="new-password"
             aria-invalid={mismatch}
@@ -1087,8 +1086,7 @@ function SsoForm({
               ? t('Neues Master-Passwort')
               : t('Master-Passwort deines Tresors')}
         </span>
-        <input
-          type="password"
+        <PasswordInput
           value={password}
           autoFocus
           autoComplete={newPassword ? 'new-password' : 'current-password'}
@@ -1098,8 +1096,7 @@ function SsoForm({
       {newPassword && (
         <label className="field">
           <span>{t('Wiederholen')}</span>
-          <input
-            type="password"
+          <PasswordInput
             value={repeat}
             autoComplete="new-password"
             aria-invalid={mismatch}
@@ -1362,8 +1359,7 @@ function JoinForm({
       </label>
       <label className="field">
         <span>{t('Master-Passwort des Kontos')}</span>
-        <input
-          type="password"
+        <PasswordInput
           value={password}
           autoComplete="current-password"
           onChange={(e) => setPassword(e.target.value)}
@@ -1835,7 +1831,7 @@ function AddDevice({ offer, onClose }: { offer: Offer; onClose: (joined: string 
         {copied ? t('Langen Code kopiert') : t('Langen Code zum Einfügen kopieren')}
       </Button>
       {!error && (
-        <p className="field-hint" role="status">
+        <p className="field-hint tabular-nums" role="status">
           {t('Warte auf das andere Gerät… noch {m}:{s}', { m: minutes, s: seconds })}
         </p>
       )}

@@ -55,8 +55,8 @@
 }
 
 .file-pane[data-dropping] {
-  border-color: var(--uwu-pink);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uwu-pink) 30%, transparent);
+  border-color: var(--uwu-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uwu-accent) 30%, transparent);
 }
 
 .file-pane-head {
@@ -69,7 +69,7 @@
 
 .file-pane-icon {
   flex: none;
-  color: var(--uwu-pink-ink);
+  color: var(--uwu-accent-ink);
 }
 
 .file-pane-title {
@@ -107,7 +107,7 @@
 }
 
 .file-root-button:hover {
-  background: color-mix(in srgb, var(--uwu-pink-tint) 60%, transparent);
+  background: color-mix(in srgb, var(--uwu-accent-tint) 60%, transparent);
   color: var(--uwu-ink);
 }
 
@@ -125,7 +125,7 @@
 
 .places:focus-visible {
   outline: none;
-  border-color: var(--uwu-pink);
+  border-color: var(--uwu-accent);
   box-shadow: var(--uwu-focus);
 }
 
@@ -158,7 +158,7 @@
 
 .file-path-input {
   direction: ltr;
-  border-color: var(--uwu-pink);
+  border-color: var(--uwu-accent);
 }
 
 /* The long end of a path matters: it is cut at the start, but reads left to right. */
@@ -216,11 +216,11 @@
 }
 
 .file-row[aria-selected='true'] {
-  background: var(--uwu-pink-tint);
+  background: var(--uwu-accent-tint);
 }
 
 .file-row[aria-selected='true'] .file-name {
-  color: var(--uwu-pink-ink);
+  color: var(--uwu-accent-ink);
 }
 
 .file-name {
@@ -248,7 +248,7 @@
 }
 
 .file-row[data-kind='dir'] .file-icon {
-  color: var(--uwu-pink-ink);
+  color: var(--uwu-accent-ink);
 }
 
 .file-mode {
@@ -357,7 +357,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--uwu-pink-solid), var(--uwu-pink));
+  background: linear-gradient(90deg, var(--uwu-accent-solid), var(--uwu-accent));
   transition: width 200ms ease;
 }
 

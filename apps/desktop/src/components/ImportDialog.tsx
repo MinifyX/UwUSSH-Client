@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS, NyuScene } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene, PasswordInput } from '@uwusuite/design';
 import { useEffect, useState } from 'react';
 import {
   asBackupFailure,
@@ -309,8 +309,7 @@ export function ImportDialog({ onClose, onImported }: Props) {
             </p>
             <label className="field">
               <span>{t('Passwort der Export-Datei')}</span>
-              <input
-                type="password"
+              <PasswordInput
                 data-autofocus
                 value={password}
                 autoComplete="off"

@@ -7,6 +7,7 @@ import {
   Menu,
   type MenuEntry,
   NyuScene,
+  PasswordInput,
   startPointerDrag,
 } from '@uwusuite/design';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -843,8 +844,7 @@ export function FileBrowser({ host, open, onLive }: Props) {
                   </label>
                   <label className="field">
                     <span>{t('Passwort für die Freigabe')}</span>
-                    <input
-                      type="password"
+                    <PasswordInput
                       value={ask.password}
                       autoComplete="off"
                       onChange={(e) => setAsk({ ...ask, password: e.target.value })}

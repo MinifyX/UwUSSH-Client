@@ -1,4 +1,4 @@
-import { Button, ICONS } from '@uwusuite/design';
+import { Button, ICONS, PasswordInput } from '@uwusuite/design';
 import { useEffect, useId, useRef, useState } from 'react';
 import { t, useLanguage } from '../../lib/i18n';
 import {
@@ -299,8 +299,7 @@ export function KeyImportDialog({
               {picked.encrypted && (
                 <label className="field">
                   <span>{t('Passphrase')}</span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     data-autofocus
                     value={passphrase}
                     autoComplete="off"

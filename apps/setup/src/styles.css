@@ -55,8 +55,8 @@ body {
 }
 
 .setup-control[data-kind='close']:hover:not(:disabled) {
-  background: var(--uwu-pink-solid);
-  color: var(--uwu-on-pink);
+  background: var(--uwu-accent-solid);
+  color: var(--uwu-on-accent);
 }
 
 .setup-control:disabled {
@@ -73,11 +73,11 @@ body {
 }
 
 .setup-bar {
-  /* Nyu's pink stripes, lighter --uwu-pink. */
+  /* Nyu's pink stripes, lighter --uwu-accent. */
   background: repeating-linear-gradient(
     -45deg,
-    color-mix(in srgb, var(--uwu-pink) 80%, white) 0 12px,
-    color-mix(in srgb, var(--uwu-pink) 65%, white) 12px 24px
+    color-mix(in srgb, var(--uwu-accent) 80%, white) 0 12px,
+    color-mix(in srgb, var(--uwu-accent) 65%, white) 12px 24px
   );
   background-size: 34px 34px;
   animation: setup-stripes 900ms linear infinite;

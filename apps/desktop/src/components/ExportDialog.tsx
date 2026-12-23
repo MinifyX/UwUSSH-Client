@@ -1,4 +1,4 @@
-import { Button, ICONS, NyuScene } from '@uwusuite/design';
+import { Button, ICONS, NyuScene, PasswordInput } from '@uwusuite/design';
 import { useState } from 'react';
 import { asBackupFailure, exportHosts, type BackupSummary } from '../lib/backup';
 import { t, useLanguage } from '../lib/i18n';
@@ -153,8 +153,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           <div className="export-password">
             <label className="field">
               <span>{t('Passwort für die Datei')}</span>
-              <input
-                type="password"
+              <PasswordInput
                 data-autofocus
                 value={password}
                 autoComplete="new-password"
@@ -164,8 +163,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </label>
             <label className="field">
               <span>{t('Wiederholen')}</span>
-              <input
-                type="password"
+              <PasswordInput
                 value={repeat}
                 autoComplete="new-password"
                 aria-invalid={mismatch}

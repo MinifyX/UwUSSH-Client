@@ -1,4 +1,4 @@
-import { Button, Icon, IconButton, ICONS, Select, Tag } from '@uwusuite/design';
+import { Button, Icon, IconButton, ICONS, PasswordInput, Select, Tag } from '@uwusuite/design';
 import { useCallback, useEffect, useState } from 'react';
 import {
   asAssistFailure,
@@ -214,8 +214,7 @@ export function AssistProviderSetup({ onSaved, saveLabel }: Props) {
             {stored?.hasKey && !forgetKey && ` · ${t('im Tresor gespeichert')}`}
           </span>
           <div className="assist-provider-row">
-            <input
-              type="password"
+            <PasswordInput
               value={apiKey}
               autoComplete="off"
               spellCheck={false}
@@ -366,7 +365,7 @@ function AssistCache() {
         <ul>
           {(entries ?? []).map((entry) => (
             <li key={entry.id}>
-              <Icon icon={ICONS.ai} className="text-pink-ink" />
+              <Icon icon={ICONS.ai} className="text-accent-ink" />
               <span className="key-list-text">
                 <b className="assist-cache-command" title={entry.command}>
                   {entry.command}

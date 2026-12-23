@@ -1,5 +1,5 @@
 /**
- * How the window looks, from the settings: theme, contrast and motion through
+ * How the window looks, from the settings: theme, contrast, motion and accent through
  * @uwusuite/design (useAppearance puts them on <html>; /boot.js does it before
  * the first paint), the font through applyUiFont, the language on <html lang>.
  */
@@ -22,6 +22,7 @@ export function useAppAppearance(settings: Settings): ResolvedAppearance {
     theme: settings.theme,
     contrast: settings.contrast,
     motion: settings.motion,
+    accent: settings.accent,
   });
   const lang = language(settings);
 

@@ -61,15 +61,15 @@
   align-items: flex-end;
   padding: 12px;
   border-radius: var(--uwu-radius-card);
-  border: 1px solid var(--uwu-pink-tint-strong);
-  background: var(--uwu-pink-tint);
+  border: 1px solid var(--uwu-accent-tint-strong);
+  background: var(--uwu-accent-tint);
 }
 
 .keygen-summary {
   padding: 4px 12px;
   border-radius: var(--uwu-radius-pill);
-  background: var(--uwu-pink-tint);
-  color: var(--uwu-pink-ink);
+  background: var(--uwu-accent-tint);
+  color: var(--uwu-accent-ink);
   font-weight: 700;
   font-size: var(--uwu-text-caption);
 }
@@ -85,7 +85,7 @@
 }
 
 .keygen-title span {
-  color: var(--uwu-pink-ink);
+  color: var(--uwu-accent-ink);
 }
 
 .keygen-format {
@@ -101,7 +101,7 @@
 
 .keygen-format:focus-visible {
   outline: none;
-  border-color: var(--uwu-pink);
+  border-color: var(--uwu-accent);
   box-shadow: var(--uwu-focus);
 }
 
@@ -122,10 +122,6 @@
 
 .keygen-private {
   gap: 8px;
-}
-
-.keygen .key-facts {
-  flex-wrap: wrap;
 }
 
 .field-hint[data-tone='warning'] {

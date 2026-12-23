@@ -16,7 +16,8 @@
   gap: 12px;
   padding: 20px 20px 24px;
   background:
-    radial-gradient(ellipse 70% 40% at 50% 0%, var(--uwu-pink-tint), transparent), var(--uwu-canvas);
+    radial-gradient(ellipse 70% 40% at 50% 0%, var(--uwu-accent-tint), transparent),
+    var(--uwu-canvas);
 }
 
 .keygen-card {

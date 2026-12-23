@@ -62,8 +62,8 @@
 }
 
 .home-quick:focus-within {
-  border-color: var(--uwu-pink);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uwu-pink) 30%, transparent);
+  border-color: var(--uwu-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uwu-accent) 30%, transparent);
 }
 
 .home-quick input {
@@ -154,7 +154,7 @@
 }
 
 .host-card:focus-visible {
-  outline: 2px solid var(--uwu-pink);
+  outline: 2px solid var(--uwu-accent);
   outline-offset: 2px;
 }
 
@@ -243,7 +243,7 @@
 }
 
 .home-list button:focus-visible {
-  outline: 2px solid var(--uwu-pink);
+  outline: 2px solid var(--uwu-accent);
   outline-offset: -2px;
 }
 

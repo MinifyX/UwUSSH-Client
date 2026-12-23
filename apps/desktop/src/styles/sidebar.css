@@ -53,7 +53,7 @@
 
 .search:focus {
   outline: none;
-  border-color: var(--uwu-pink);
+  border-color: var(--uwu-accent);
   box-shadow: var(--uwu-focus);
 }
 
@@ -133,7 +133,7 @@
 
 .workspace-switch button[aria-checked='true'] {
   background: var(--uwu-surface);
-  color: var(--uwu-pink-ink);
+  color: var(--uwu-accent-ink);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--uwu-ink) 14%, transparent);
 }
 
@@ -204,7 +204,7 @@
 }
 
 .host:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--uwu-pink-tint) 60%, transparent);
+  background: color-mix(in srgb, var(--uwu-accent-tint) 60%, transparent);
 }
 
 .host:focus-visible {
@@ -213,8 +213,8 @@
 }
 
 .host[aria-current='true'] {
-  background: var(--uwu-pink-tint);
-  color: var(--uwu-pink-ink);
+  background: var(--uwu-accent-tint);
+  color: var(--uwu-accent-ink);
   font-weight: 600;
 }
 
@@ -280,7 +280,7 @@
 }
 
 .host-icon .dot[data-state='connecting'] {
-  background: var(--uwu-pink);
+  background: var(--uwu-accent);
   animation: uwu-pulse 1s ease-in-out infinite;
 }
 
@@ -418,7 +418,7 @@
   height: 32px;
   padding: 0 10px;
   border-radius: var(--uwu-radius-control);
-  border: 1px solid var(--uwu-pink);
+  border: 1px solid var(--uwu-accent);
   background: var(--uwu-canvas);
   color: var(--uwu-ink);
 }

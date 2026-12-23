@@ -1,4 +1,4 @@
-import { Button } from '@uwusuite/design';
+import { Button, Fingerprint, PasswordInput } from '@uwusuite/design';
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { N_, t, useLanguage } from '../lib/i18n';
 import type { HostRecord, ObservedHostKey } from '../lib/session';
@@ -114,8 +114,7 @@ export function SecretPrompt({
         </p>
         <label className="field">
           <span className="sr-only">{t(SECRET_TITLES[secret])}</span>
-          <input
-            type="password"
+          <PasswordInput
             value={value}
             onChange={(e) => setValue(e.target.value)}
             autoComplete="off"
@@ -149,21 +148,11 @@ type KeyFactsProps = { observed: ObservedHostKey };
 function KeyFacts({ observed }: KeyFactsProps) {
   useLanguage();
   return (
-    <div className="key-facts">
-      <pre className="randomart" aria-label={t('Randomart des Schlüssels')}>
-        {observed.randomart}
-      </pre>
-      <dl>
-        <dt>{t('Typ')}</dt>
-        <dd>
-          <code>{observed.algorithm}</code>
-        </dd>
-        <dt>{t('Fingerprint')}</dt>
-        <dd>
-          <code className="fingerprint">{observed.fingerprint}</code>
-        </dd>
-      </dl>
-    </div>
+    <Fingerprint
+      value={observed.fingerprint}
+      art={observed.randomart.split('\n')}
+      caption={observed.algorithm}
+    />
   );
 }
 
@@ -281,12 +270,13 @@ export function HostKeyChanged({
         <dd>
           <code className="fingerprint">{trustedFingerprint}</code>
         </dd>
-        <dt>{t('Jetzt präsentiert')}</dt>
-        <dd>
-          <code className="fingerprint">{observed.fingerprint}</code>
-        </dd>
       </dl>
-      <pre className="randomart">{observed.randomart}</pre>
+      <Fingerprint
+        value={observed.fingerprint}
+        art={observed.randomart.split('\n')}
+        caption={t('Jetzt präsentiert')}
+        state="changed"
+      />
 
       <p className="field-hint">
         {t(

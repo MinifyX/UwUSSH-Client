@@ -7,7 +7,6 @@ import {
   asTeamFailure,
   type AttentionNotice,
   failureCase,
-  fingerprintRows,
   inviteRemaining,
   teamsOnServer,
   type TeamFailure,
@@ -130,17 +129,6 @@ export function remainingText(expiresMs: number, nowMs: number = Date.now()): st
           ? t('1 Minute')
           : t('{n} Minuten', { n: left.n });
   return t('Gültig noch {time}', { time });
-}
-
-/** A member key's fingerprint, in rows to read out. */
-export function Fingerprint({ value, large }: { value: string; large?: boolean }) {
-  return (
-    <code className="team-fingerprint" data-large={large || undefined}>
-      {fingerprintRows(value).map((row) => (
-        <span key={row}>{row}</span>
-      ))}
-    </code>
-  );
 }
 
 /**
