@@ -7,7 +7,7 @@ import {
   IconButton,
   ICONS,
   NavIndicator,
-  Nyu as SuiteNyu,
+  NyuScene,
   Segmented,
   Select,
   SettingRow,
@@ -1166,7 +1166,7 @@ function About({ onRunM0 }: { onRunM0: () => void }) {
   const open = (page: ProjectPage) => void openProjectPage(page).catch(() => undefined);
   return (
     <div className="about">
-      <SuiteNyu shell="terminal" size={88} mood="happy" title="Nyu" />
+      <NyuScene name="about" size={88} />
       <Wordmark product="SSH" className="mt-1.5 text-title" />
       <p className="about-version">{t('Version {version}', { version: pkg.version })}</p>
       <p className="about-text">

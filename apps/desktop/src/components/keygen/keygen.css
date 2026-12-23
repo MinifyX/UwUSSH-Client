@@ -22,7 +22,8 @@
 }
 
 .keygen-scene {
-  width: 150px;
+  height: 104px;
+  width: auto;
   flex: none;
 }
 

@@ -1,4 +1,4 @@
-import { Button, Hint, Nyu } from '@uwusuite/design';
+import { Button, Hint, NyuScene } from '@uwusuite/design';
 import { useState } from 'react';
 import { updatesAvailableInApp } from '../lib/flavor';
 import { language, t, useLanguage } from '../lib/i18n';
@@ -44,7 +44,7 @@ function ReadyNote({ update, openConnections, onLater, onRestart }: Props) {
   return (
     <aside className="update-hint" aria-live="polite">
       <div className="update-hint-head">
-        <Nyu shell="terminal" size={40} mood="sparkle" title="Nyu" />
+        <NyuScene name="sparkle" size={40} />
         <div>
           <p className="update-hint-title">{t('Ein Update ist bereit ✧')}</p>
           <p className="update-hint-meta">

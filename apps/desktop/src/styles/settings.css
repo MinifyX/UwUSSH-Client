@@ -746,7 +746,8 @@
 }
 
 .sync-scene {
-  width: 150px;
+  height: 104px;
+  width: auto;
   justify-self: center;
   margin: -6px 0 -8px;
 }
@@ -1269,8 +1270,10 @@
 }
 
 .onboarding-scene {
-  width: 100%;
+  height: 168px;
+  width: auto;
   margin-top: 6px;
+  justify-self: center;
 }
 
 .onboarding-content {

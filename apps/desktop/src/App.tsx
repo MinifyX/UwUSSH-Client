@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Button, Icon, IconButton, ICONS, revealFrom } from '@uwusuite/design';
+import { Button, Icon, IconButton, ICONS, NyuScene, revealFrom } from '@uwusuite/design';
 import { hideWindowOnClose, onMacQuit } from '@uwusuite/design/tauri';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -21,7 +21,6 @@ import { ImportDialog } from './components/ImportDialog';
 import { Onboarding } from './components/Onboarding';
 import { M0Results, M0Status } from './components/M0Panel';
 import { Modal } from './components/Modal';
-import { NyuScene } from './components/nyu/scenes';
 import { SessionToolbar } from './components/SessionToolbar';
 import { SettingsDialog, type SettingsSection } from './components/SettingsDialog';
 import { TabBar } from './components/TabBar';
@@ -2018,13 +2017,12 @@ export function App() {
                       tab.status === 'connecting' &&
                       !dialogs.some((d) => d.tabId === tab.id) && (
                         <div className="pane-overlay" aria-live="polite">
-                          <NyuScene name="connecting" className="pane-scene" />
+                          <NyuScene name="connecting" motion="bob" className="pane-scene" />
                           <p>{t('Verbinde mit {name}…', { name: tab.host.name })}</p>
                         </div>
                       )}
                     {tab.kind === 'ssh' && tab.status === 'failed' && (
                       <div className="pane-overlay" data-tone="failed">
-                        <NyuScene name="loadError" className="pane-scene" />
                         <p>{t('Nicht verbunden.')}</p>
                         <Button
                           variant="primary"

@@ -1,4 +1,4 @@
-import { Button, ICONS, Segmented } from '@uwusuite/design';
+import { Button, ICONS, NyuScene, Segmented } from '@uwusuite/design';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyText } from '../../lib/clipboard';
 import { t, useLanguage } from '../../lib/i18n';
@@ -17,7 +17,6 @@ import {
   type KeyRecord,
   type PrivateFormat,
 } from '../../lib/keys';
-import { NyuScene } from '../nyu/scenes';
 import { NyuLaserPad } from './NyuLaserPad';
 import './keygen.css';
 

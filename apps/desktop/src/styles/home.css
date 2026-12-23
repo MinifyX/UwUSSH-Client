@@ -265,7 +265,8 @@
 }
 
 .home-empty-scene {
-  width: 220px;
+  height: 148px;
+  width: auto;
   margin-bottom: 8px;
 }
 

@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS, Segmented, Tag } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene, type NyuSceneName, Segmented, Tag } from '@uwusuite/design';
 import type { LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { localShellAvailable } from '../lib/flavor';
@@ -23,7 +23,6 @@ import { syncStatus, type SyncStatus } from '../lib/sync';
 import { AssistProviderSetup } from './AssistSettings';
 import { ImportDialog } from './ImportDialog';
 import { Modal } from './Modal';
-import { NyuScene, type SceneName } from './nyu/scenes';
 import { Row, Toggle } from './SettingsDialog';
 import { SyncSettings } from './SyncSettings';
 import { VaultDialog } from './VaultDialog';
@@ -37,7 +36,7 @@ type Props = {
 
 type StepId = 'welcome' | 'design' | 'vault' | 'import' | 'assist' | 'done';
 
-const STEPS: { id: StepId; label: string; scene: SceneName }[] = [
+const STEPS: { id: StepId; label: string; scene: NyuSceneName }[] = [
   { id: 'welcome', label: N_('Willkommen'), scene: 'welcome' },
   { id: 'design', label: N_('Design'), scene: 'design' },
   { id: 'vault', label: N_('Tresor & Sync'), scene: 'vault' },

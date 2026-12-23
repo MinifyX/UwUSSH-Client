@@ -154,7 +154,8 @@
 }
 
 .dialog-scene {
-  width: 180px;
+  height: 120px;
+  width: auto;
   justify-self: center;
   margin: -4px 0 -6px;
 }

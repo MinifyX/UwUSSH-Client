@@ -12,6 +12,7 @@ import {
 } from './scenes';
 import { pling } from './sound';
 import { fill, texts as t } from './texts';
+import symbol from '../../../brand/uwussh-taskbar-icon.svg';
 
 type Screen =
   'loading' | 'welcome' | 'running' | 'working' | 'done' | 'error' | 'uninstall' | 'goodbye';
@@ -103,7 +104,11 @@ function Window({
     <div className="setup-sparkles flex h-full flex-col">
       <header data-tauri-drag-region className="flex h-11 shrink-0 items-center gap-1 px-2">
         <span data-tauri-drag-region className="mr-auto pl-3">
-          <Wordmark product="SSH" shell="terminal" className="text-body" />
+          <Wordmark
+            product="SSH"
+            icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+            className="text-body"
+          />
         </span>
         <IconButton
           size="sm"
@@ -153,7 +158,7 @@ function Stage({
     <div className="animate-slide-up flex w-full flex-col items-center">
       <div
         className={clsx(
-          'pt-1 transition-[width] duration-300',
+          'pt-1 transition-[width] duration-300 [container-type:inline-size]',
           compact ? 'w-[168px]' : 'w-[272px]',
         )}
       >
