@@ -270,5 +270,8 @@
   "Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.": "The team {team} only existed on UwUSync. It leaves this device along with it.",
   "Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.": "The teams {teams} only existed on UwUSync. They leave this device along with it.",
   "Akzentfarbe": "Accent color",
-  "Knöpfe, Auswahl und Fokus. Das Terminal behält seine Farben.": "Buttons, selection and focus. The terminal keeps its colors."
+  "Knöpfe, Auswahl und Fokus. Das Terminal behält seine Farben.": "Buttons, selection and focus. The terminal keeps its colors.",
+  "Das Team {team} gab es nur auf UwUSync. Es bleibt auf diesem Gerät, wird aber nicht mehr abgeglichen.": "The team {team} only existed on UwUSync. It stays on this device but no longer syncs.",
+  "Die Teams {teams} gab es nur auf UwUSync. Sie bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.": "The teams {teams} only existed on UwUSync. They stay on this device but no longer sync.",
+  "Achtung:": "Heads up:"
 }

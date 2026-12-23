@@ -1,7 +1,7 @@
 /**
  * `spaces_status`, the way several pages watch it: which spaces there are and
- * which are read-only (a team this account only reads, left from UwUSync
- * until this device moves to UwULock).
+ * which are read-only (a team this account only reads). Teams lived on
+ * UwUSync and stay on this device, without sync, once it moved or left.
  */
 
 import { listen } from '@tauri-apps/api/event';

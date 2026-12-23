@@ -20,6 +20,7 @@ import {
   PasswordConfirm,
   syncDot,
   SyncRow,
+  TeamsNote,
   useAppSyncOff,
   useSpace,
 } from './SyncParts';
@@ -217,6 +218,7 @@ export function LockSignInForm({
                 'Hosts, Keys und Passwörter auf diesem Gerät kommen mit in dein Konto. Danach öffnet das Master-Passwort deines UwULock-Kontos den Tresor hier.',
               )}
       </p>
+      {mode === 'move' && <TeamsNote server={space} stays />}
       {methods === null ? (
         <>
           <label className="field">

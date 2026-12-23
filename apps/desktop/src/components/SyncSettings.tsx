@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { Button, Hint, Icon, ICONS, NyuScene, Select, Tag } from '@uwusuite/design';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import type { Workspace } from '../lib/session';
 import { useSettings, workspaceName } from '../lib/settings';
@@ -29,11 +29,16 @@ import {
   type SpacesStatus,
   type SyncStatus,
 } from '../lib/sync';
-import { useSpaces } from '../lib/teamCommands';
-import { teamsOnServer } from '../lib/teams';
 import { LockOverview, LockSignInForm, MoveDone } from './LockSync';
 import { Modal } from './Modal';
-import { failureText, PasswordConfirm, SpaceProvider, SyncRow, useSpace } from './SyncParts';
+import {
+  failureText,
+  PasswordConfirm,
+  SpaceProvider,
+  SyncRow,
+  TeamsNote,
+  useSpace,
+} from './SyncParts';
 
 /**
  * Settings → Sync. Syncing nowhere yet: sign in to UwULock. On UwULock: see
@@ -469,7 +474,7 @@ function RemoveDialog({
           </span>
         </label>
       </fieldset>
-      <TeamsGoNote server={space.id} />
+      <TeamsNote server={space.id} />
       {space.main && other && (
         <Hint tone="warning">
           {t(
@@ -610,10 +615,11 @@ function UwUSyncEnded({
   useLanguage();
   const { space, leave, after } = useSpace();
   const [leaving, setLeaving] = useState(false);
+  const ids = useId();
 
   return (
     <>
-      <Hint tone="info" role="status">
+      <Hint tone="info">
         {t(
           'UwUSync gibt es nicht mehr, darum synchronisiert dieses Gerät gerade nicht mit {server}. Deine Hosts, Keys und Passwörter sind alle noch hier.',
           { server: status.serverUrl ?? 'UwUSync' },
@@ -623,17 +629,23 @@ function UwUSyncEnded({
       <SyncRow
         label={t('Zu UwULock umziehen')}
         control={
-          <Button size="sm" variant="primary" icon={ICONS.export} onClick={onMove}>
+          <Button
+            size="sm"
+            variant="primary"
+            icon={ICONS.export}
+            aria-describedby={`${ids}-move`}
+            onClick={onMove}
+          >
             {t('Umziehen…')}
           </Button>
         }
       >
-        <p className="setting-description">
+        <p className="setting-description" id={`${ids}-move`}>
           {t(
             'Melde dich mit deinem UwULock-Konto an, dann kommt alles von diesem Gerät mit und deine Geräte sind wieder gleich. Danach öffnet das Master-Passwort deines UwULock-Kontos den Tresor hier. Noch kein UwULock? Einen Server aufsetzen: siehe github.com/MinifyX/UwULock-Server.',
           )}
         </p>
-        <TeamsGoNote server={space} />
+        <TeamsNote server={space} stays />
       </SyncRow>
 
       <SyncRow
@@ -643,13 +655,14 @@ function UwUSyncEnded({
             size="sm"
             variant="danger"
             icon={ICONS.disconnect}
+            aria-describedby={`${ids}-leave`}
             onClick={() => (leave ? leave() : setLeaving(true))}
           >
             {t('Trennen…')}
           </Button>
         }
       >
-        <p className="setting-description">
+        <p className="setting-description" id={`${ids}-leave`}>
           {leave
             ? t(
                 'Dieses Gerät synchronisiert nicht mehr mit diesem Server. Du entscheidest, ob seine Einträge hier bleiben.',
@@ -676,28 +689,9 @@ function UwUSyncEnded({
             onChanged();
           }}
         >
-          <TeamsGoNote server={space} />
+          <TeamsNote server={space} stays />
         </PasswordConfirm>
       )}
     </>
-  );
-}
-
-/** Teams lived on UwUSync: they leave this device with it. */
-function TeamsGoNote({ server }: { server: string | undefined }) {
-  useLanguage();
-  const teams = teamsOnServer(useSpaces(), server);
-  if (teams.length === 0) return null;
-  const names = teams.map((team) => team.label.trim()).join(', ');
-  return (
-    <Hint tone="warning">
-      {teams.length === 1
-        ? t('Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.', {
-            team: names,
-          })
-        : t('Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.', {
-            teams: names,
-          })}
-    </Hint>
   );
 }

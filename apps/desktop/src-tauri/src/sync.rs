@@ -539,7 +539,6 @@ fn worker(app: AppHandle, id: String) {
             .map(|s| s.active && s.signed_in)
             .unwrap_or(false);
         let unlocked = matches!(store.vault_status(), Ok(VaultStatus::Unlocked));
-        drop_teams(&app, &id, &store);
         if !on_lock || !unlocked {
             continue;
         }
@@ -570,27 +569,6 @@ fn worker(app: AppHandle, id: String) {
             }
         }
     }
-}
-
-/// Teams lived on UwUSync only. Once a server no longer pairs with it —
-/// moved to UwULock, or left — what they held leaves this device. Only when
-/// that is known for certain, never on a database error.
-fn drop_teams(app: &AppHandle, id: &str, store: &Store) {
-    if !matches!(store.sync_state(), Ok(state) if !state.paired()) {
-        return;
-    }
-    let state = app.state::<AppState>();
-    let teams = state.spaces.teams_of(id);
-    if teams.is_empty() {
-        return;
-    }
-    for team in teams {
-        if let Err(error) = state.spaces.remove_team(&team.id) {
-            tracing::warn!(%error, "a team's space could not be removed");
-        }
-    }
-    crate::spaces::changed(app);
-    let _ = app.emit("sync:changed", 1usize);
 }
 
 /// Run blocking sync work for one server on a worker thread, so the window

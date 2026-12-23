@@ -8,6 +8,8 @@ import {
   type SyncFailure,
   type SyncStatus,
 } from '../lib/sync';
+import { useSpaces } from '../lib/teamCommands';
+import { teamsOnServer } from '../lib/teams';
 import { Modal } from './Modal';
 
 // What the sync pages share: SyncSettings (the servers, and a device still on
@@ -195,6 +197,7 @@ export function PassDetails({ status }: { status: SyncStatus }) {
  * runs, mint otherwise. The text next to it says the same.
  */
 export function syncDot(status: SyncStatus): StatusState {
+  if (status.backend === 'uwusync') return 'error';
   if (status.vault !== 'unlocked') return 'offline';
   if (status.last?.error || status.withheld.records > 0 || status.lock.needsSignIn) return 'error';
   if (status.running) return 'connecting';
@@ -325,5 +328,43 @@ export function PasswordConfirm({
         <button type="submit" hidden />
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Teams lived on UwUSync only. Moving or leaving keeps them on this device
+ * without sync (`stays`); removing the server takes them along.
+ */
+export function TeamsNote({ server, stays }: { server: string | undefined; stays?: boolean }) {
+  useLanguage();
+  const teams = teamsOnServer(useSpaces(), server);
+  if (teams.length === 0) return null;
+  const names = teams.map((team) => team.label.trim()).join(', ');
+  if (stays) {
+    return (
+      <Hint tone="info">
+        {teams.length === 1
+          ? t(
+              'Das Team {team} gab es nur auf UwUSync. Es bleibt auf diesem Gerät, wird aber nicht mehr abgeglichen.',
+              { team: names },
+            )
+          : t(
+              'Die Teams {teams} gab es nur auf UwUSync. Sie bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.',
+              { teams: names },
+            )}
+      </Hint>
+    );
+  }
+  return (
+    <Hint tone="warning">
+      <span className="sr-only">{t('Achtung:')} </span>
+      {teams.length === 1
+        ? t('Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.', {
+            team: names,
+          })
+        : t('Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.', {
+            teams: names,
+          })}
+    </Hint>
   );
 }

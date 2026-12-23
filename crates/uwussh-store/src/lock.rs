@@ -491,8 +491,23 @@ fn open_token(
 }
 
 /// The UwUSync pairing, forgotten as `Store::forget_enrolment` does it — but
-/// inside the transaction that makes UwULock the backend.
+/// inside the transaction that makes UwULock the backend, after `adopt`.
 fn forget_uwusync(tx: &Transaction) -> Result<()> {
+    // Deletions UwUSync already had come along too: a device that last
+    // synced before one would otherwise bring the record back to life.
+    for kind in crate::sync::SYNCED_KINDS {
+        let Some(table) = crate::sync::table_of(kind) else {
+            continue;
+        };
+        tx.execute(
+            &format!(
+                "UPDATE {table} SET dirty = 1
+                  WHERE deleted = 1
+                    AND (hlc_wall_ms > 0 OR hlc_counter > 0 OR hlc_device > 0)"
+            ),
+            [],
+        )?;
+    }
     tx.execute(
         "UPDATE sync_state
             SET server_url = NULL, account_id = NULL, device_id = NULL,
@@ -658,6 +673,8 @@ mod tests {
             .create_vault_with(PASSWORD, KdfParams::INSECURE_FOR_TESTS)
             .unwrap();
         store.save_host(draft("prox-1", "192.0.2.10")).unwrap();
+        let gone = store.save_host(draft("prox-2", "192.0.2.11")).unwrap();
+        store.delete_host(gone.id).unwrap();
         store
             .conn
             .lock()
@@ -677,8 +694,9 @@ mod tests {
             )
             .unwrap();
 
-        // UwUSync is gone: nothing is on the space yet, so all of it waits.
-        assert_eq!(dirty(&store), 1);
+        // UwUSync is gone: nothing is on the space yet, so all of it waits,
+        // the deletion UwUSync already had included.
+        assert_eq!(dirty(&store), 2);
         let sync = store.sync_state().unwrap();
         assert!(!sync.paired());
         assert_eq!(sync.cursor, 0);
