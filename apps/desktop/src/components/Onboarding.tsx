@@ -97,7 +97,7 @@ export function Onboarding({ onClose, onHostsChanged }: Props) {
       .catch(() => setSources([]));
   }, [refresh]);
 
-  const synced = Boolean(sync && (sync.paired || sync.backend === 'uwulock'));
+  const synced = sync?.backend === 'uwulock';
   const done: Record<StepId, boolean> = {
     welcome: true,
     design: true,
@@ -154,7 +154,7 @@ export function Onboarding({ onClose, onHostsChanged }: Props) {
             {
               label: t('Sync'),
               ok: synced,
-              note: synced ? (sync?.backend === 'uwulock' ? 'UwULock' : 'UwUSync') : null,
+              note: synced ? 'UwULock' : null,
             },
             {
               label: t('Hosts'),
@@ -408,7 +408,7 @@ function VaultStep({
   onSync: () => void;
 }) {
   const hasVault = vault === 'unlocked' || vault === 'locked';
-  const synced = Boolean(sync && (sync.paired || sync.backend === 'uwulock'));
+  const synced = sync?.backend === 'uwulock';
   return (
     <>
       <p className="dialog-lead">
@@ -431,13 +431,9 @@ function VaultStep({
         <Choice
           icon={ICONS.sync}
           title={t('Sync verbinden')}
-          okText={
-            sync?.backend === 'uwulock'
-              ? t('Mit UwULock verbunden')
-              : t('Mit {server} verbunden', { server: sync?.serverUrl ?? 'UwUSync' })
-          }
+          okText={t('Mit UwULock verbunden')}
           text={t(
-            'Schon ein UwULock-Konto oder ein UwUSync-Server? Dann gleich hier verbinden – der Tresor kommt dabei mit.',
+            'Schon ein UwULock-Konto? Dann gleich hier anmelden – der Tresor kommt dabei mit.',
           )}
           ok={synced}
           onClick={onSync}

@@ -1,6 +1,6 @@
-//! Settings → Sync, when it syncs through UwULock: signing in, signing out,
-//! the move from UwUSync, and the thread that listens to UwULock's realtime
-//! channel.
+//! Settings → Sync, when it syncs through UwULock: signing in (which is also
+//! the move away from the discontinued UwUSync), signing out, and the thread
+//! that listens to UwULock's realtime channel.
 //!
 //! The work is `uwussh_sync::lock`'s; this layer adds what the operating
 //! system keeps (the refresh token and the token that skips two-step login,
@@ -16,8 +16,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use uwussh_store::{Joining, LockEnrolment, LockState, Store, VaultStatus, NEW_SPACE};
 use uwussh_sync::lock::{
-    self, live, AcceptSpace, Lock, LockDevice, MoveReport, SignIn, SignInOutcome, SignedIn,
-    TwoFactorAnswer, TwoFactorMethod,
+    self, live, AcceptSpace, Lock, LockDevice, SignIn, SignInOutcome, SignedIn, TwoFactorAnswer,
+    TwoFactorMethod,
 };
 use uwussh_vault::KdfParams;
 use zeroize::Zeroizing;
@@ -36,12 +36,8 @@ pub(crate) struct LockStatus {
     live: bool,
     live_refused: bool,
     signed_in_ms: Option<u64>,
-    /// A move from UwUSync began and did not finish.
-    move_started_ms: Option<u64>,
     /// The server has app sync switched off; syncing waits, the session stays.
     switched_off: bool,
-    /// The move is done, and this device may still be removed from UwUSync.
-    left_behind: bool,
 }
 
 impl LockStatus {
@@ -53,9 +49,7 @@ impl LockStatus {
             live: state.active && sync.live.load(Ordering::SeqCst),
             live_refused: sync.live_refused.load(Ordering::SeqCst),
             signed_in_ms: state.signed_in_ms,
-            move_started_ms: state.move_started_ms,
             switched_off: state.active && sync.switched_off.load(Ordering::SeqCst),
-            left_behind: sync.left_behind.lock().is_some(),
         }
     }
 }
@@ -88,7 +82,7 @@ impl AcceptSpaceInput {
     }
 }
 
-/// How a sign-in (or the move, which begins with one) came out.
+/// How a sign-in (or the move, which is one) came out.
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub(crate) enum LockOutcome {
@@ -97,13 +91,9 @@ pub(crate) enum LockOutcome {
         #[serde(rename = "madeSpace")]
         made_space: bool,
     },
-    /// Moved: the copy was checked and this device syncs through UwULock.
-    Moved {
-        report: MoveReport,
-        /// No other device of the UwUSync account is left.
-        #[serde(rename = "lastDevice")]
-        last_device: bool,
-    },
+    /// Moved from UwUSync: this device syncs through UwULock, and what it
+    /// had goes to the account.
+    Moved,
     /// A code is needed; `message` says why when one was given and refused.
     TwoFactor {
         methods: Vec<TwoFactorMethod>,
@@ -134,13 +124,6 @@ impl<'a> Running<'a> {
             std::thread::sleep(Duration::from_millis(100));
         }
         Ok(Self(sync))
-    }
-}
-
-impl<'a> Running<'a> {
-    /// The flag, when no pass runs right now.
-    pub(crate) fn try_take(sync: &'a Sync) -> Option<Self> {
-        (!sync.running.swap(true, Ordering::SeqCst)).then_some(Self(sync))
     }
 }
 
@@ -276,7 +259,10 @@ fn start_syncing(app: &AppHandle, store: &Arc<Store>, sync: &Sync, signed: Signe
 }
 
 /// Sign in to UwULock and sync through it from now on. For a device that
-/// does not sync yet, and for one whose UwULock session ended.
+/// does not sync yet, for one whose UwULock session ended, and for one still
+/// paired with the discontinued UwUSync: that pairing is forgotten in the
+/// same step, and what this device has goes to the account. UwUSync itself is
+/// not asked for anything, so this works with its server gone.
 ///
 /// The master password is the UwULock account's; from now on it also opens
 /// the vault here. Hosts and secrets already here come along into the
@@ -297,11 +283,7 @@ pub(crate) async fn lock_sign_in(
     // Several steps, perhaps: a second server's store waits for the code.
     setting_up(&app, space, false, move |app, target| {
         let (store, sync) = (&target.store, &*target.sync);
-        if store.sync_state()?.paired() {
-            return Err(SyncFailure::error(
-                "this device syncs through UwUSync: move it to UwULock instead",
-            ));
-        }
+        let moving = store.sync_state()?.paired();
         let state = store.lock_state()?;
         if store.vault_status()? == VaultStatus::Locked && state.space_id.is_none() {
             return Err(SyncFailure::VaultLocked);
@@ -327,7 +309,11 @@ pub(crate) async fn lock_sign_in(
             },
             password.as_bytes(),
             KdfParams::RECOMMENDED,
-            Joining::SignIn,
+            if moving {
+                Joining::Moved
+            } else {
+                Joining::SignIn
+            },
             &LockEnrolment {
                 server_url: &signed.server_url,
                 email: &signed.email,
@@ -338,8 +324,13 @@ pub(crate) async fn lock_sign_in(
         )?;
         sync::keep_remembered(target, remembered);
         let made_space = signed.made_space;
+        *sync.last.lock() = None;
         start_syncing(app, store, sync, signed);
-        Ok(Step::Done(LockOutcome::SignedIn { made_space }))
+        Ok(Step::Done(if moving {
+            LockOutcome::Moved
+        } else {
+            LockOutcome::SignedIn { made_space }
+        }))
     })
     .await
 }
@@ -377,142 +368,6 @@ pub(crate) async fn lock_send_email_code(
         let known = lock::known(store, &server_url, &email)?;
         lock::send_email_code(&server_url, &email, &password, &known, device(store)?)?;
         Ok(Step::More(()))
-    })
-    .await
-}
-
-/// The one-click move from UwUSync to UwULock.
-///
-/// Signs in, sends everything this device has to UwUSync first, copies
-/// what UwUSync holds to the account's space, reads the copy back and holds
-/// it against what was read. Only then does this device switch: the vault
-/// becomes the space, wrapped under the UwULock master password, and the
-/// UwUSync pairing is forgotten — its data stays on UwUSync, untouched.
-/// Any failure before that leaves this device on UwUSync as it was, and
-/// running the move again carries on where it stopped.
-#[tauri::command]
-pub(crate) async fn lock_move(
-    app: AppHandle,
-    server_url: String,
-    email: String,
-    password: String,
-    two_factor: Option<TwoFactorInput>,
-    accept_space: Option<AcceptSpaceInput>,
-    space: Option<String>,
-) -> SyncResult<LockOutcome> {
-    let password = Zeroizing::new(password);
-    if space.as_deref() == Some(NEW_SPACE) {
-        return Err(SyncFailure::error(
-            "this device does not sync through UwUSync",
-        ));
-    }
-    setting_up(&app, space, false, move |app, target| {
-        let (store, sync) = (&target.store, &*target.sync);
-        let before = store.sync_state()?;
-        let Some(me) = before.device_id.filter(|_| before.paired()) else {
-            return Err(SyncFailure::error(
-                "this device does not sync through UwUSync",
-            ));
-        };
-        if store.vault_status()? != VaultStatus::Unlocked {
-            return Err(SyncFailure::VaultLocked);
-        }
-        let signed = match sign_in(
-            store,
-            &server_url,
-            &email,
-            &password,
-            two_factor,
-            accept_space,
-        )? {
-            Ok(signed) => signed,
-            Err(outcome) => return Ok(Step::More(outcome)),
-        };
-        store.note_move_started(&signed.server_url, &signed.email)?;
-        let _ = app.emit("sync:status", ());
-
-        // No pass of the worker in between: from here to the switch, this
-        // device's records hold still.
-        let running = Running::take(sync)?;
-        let moved = (|| -> SyncResult<(MoveReport, Arc<uwussh_sync::Server>)> {
-            let uwusync = sync::server(store, sync)?;
-            // What waits here goes to UwUSync first, so the copy has it too.
-            uwussh_sync::sync_once(store, uwusync.as_ref())?;
-            let report = lock::copy_to_lock(store, uwusync.as_ref(), &signed.lock, &signed.space)?;
-            let (refresh, remember) = sealed_tokens(&signed)?;
-            let kdf = signed.kdf_to_keep();
-            let remembered = sync::wants_remembered(store);
-            store.join_space(
-                uwussh_store::Space {
-                    id: signed.space.id,
-                    key: signed.space.key.clone(),
-                },
-                password.as_bytes(),
-                KdfParams::RECOMMENDED,
-                Joining::Moved,
-                &LockEnrolment {
-                    server_url: &signed.server_url,
-                    email: &signed.email,
-                    protected_refresh_token: refresh,
-                    protected_remember_token: remember,
-                    kdf: &kdf,
-                },
-            )?;
-            sync::keep_remembered(target, remembered);
-            Ok((report, uwusync))
-        })();
-        drop(running);
-        let (report, uwusync) = moved?;
-
-        // Whether anyone is left on UwUSync, so the page can say the account
-        // there may go. A server that does not answer now leaves it unsaid.
-        let last_device = uwusync
-            .devices()
-            .map(|devices| {
-                !devices
-                    .iter()
-                    .any(|device| device.id != me && device.revoked_ms.is_none())
-            })
-            .unwrap_or(false);
-        *sync.server.lock() = None;
-        *sync.left_behind.lock() = Some((uwusync, me));
-        *sync.last.lock() = None;
-        start_syncing(app, store, sync, signed);
-        Ok(Step::Done(LockOutcome::Moved {
-            report,
-            last_device,
-        }))
-    })
-    .await
-}
-
-/// After the move: remove this device from UwUSync, or leave it listed
-/// there. Either way the UwUSync session is let go.
-#[tauri::command]
-pub(crate) async fn lock_leave_uwusync(
-    app: AppHandle,
-    revoke: bool,
-    space: Option<String>,
-) -> SyncResult<()> {
-    blocking(&app, space, move |app, _, sync| {
-        let left = sync.left_behind.lock().take();
-        if let (true, Some((server, me))) = (revoke, left) {
-            server.revoke(me, None)?;
-        }
-        let _ = app.emit("sync:status", ());
-        Ok(())
-    })
-    .await
-}
-
-/// Give up on a move that did not finish. Nothing to undo: this device
-/// never stopped syncing through UwUSync.
-#[tauri::command]
-pub(crate) async fn lock_forget_move(app: AppHandle, space: Option<String>) -> SyncResult<()> {
-    blocking(&app, space, move |app, store, _| {
-        store.forget_move()?;
-        let _ = app.emit("sync:status", ());
-        Ok(())
     })
     .await
 }

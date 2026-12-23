@@ -1,5 +1,5 @@
-// Teams: who may do what, where a host can be filed, what is read-only and
-// how long an invite still runs. Runs with `node --test`.
+// Teams left from UwUSync: where a host can be filed and what is read-only.
+// Runs with `node --test`.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -16,29 +16,14 @@ import {
 } from '../src/lib/spaces.ts';
 import type { SpaceInfo, SpacesStatus, SyncStatus } from '../src/lib/sync.ts';
 import {
-  asTeamFailure,
-  assignableRoles,
-  attentionNotice,
-  confirmedBefore,
-  failureCase,
   filingGroups,
   groupReadOnly,
   hasTeams,
   hostReadOnly,
-  inviteRemaining,
-  may,
-  mayConfirm,
-  mayReconfirm,
-  mayRemove,
   readOnlySpaces,
-  sortMembers,
   teamOfHost,
-  teamServers,
   teamsOnServer,
-  teamsVisible,
   tunnelHosts,
-  type TeamRole,
-  type TeamServer,
 } from '../src/lib/teams.ts';
 
 const STATUS = { vault: 'unlocked', serverUrl: null, lock: { serverUrl: null } } as SyncStatus;
@@ -71,31 +56,6 @@ const TEAMS = status(
   space('b'),
   team('lab', 'b', { locked: true }),
 );
-
-const server = (over: Partial<TeamServer> = {}): TeamServer => ({
-  space: 'a',
-  label: 'a.example.com',
-  supported: true,
-  enabled: true,
-  mayCreate: true,
-  fingerprint: null,
-  teams: [],
-  ...over,
-});
-
-const ROLES: TeamRole[] = ['owner', 'admin', 'editor', 'reader'];
-
-test('the Teams page exists only with a server that knows teams and has them on', () => {
-  assert.equal(teamsVisible(null), false);
-  assert.equal(teamsVisible([]), false);
-  assert.equal(teamsVisible([server({ supported: false })]), false);
-  assert.equal(teamsVisible([server({ enabled: false })]), false);
-  assert.equal(teamsVisible([server({ supported: false }), server({ space: 'b' })]), true);
-  assert.deepEqual(
-    teamServers([server({ enabled: false }), server({ space: 'b' })]).map((s) => s.space),
-    ['b'],
-  );
-});
 
 test('without a team nothing about the two servers changes', () => {
   assert.equal(hasTeams(null), false);
@@ -195,191 +155,6 @@ test('a host in a team this account only reads cannot be changed', () => {
   assert.equal(teamOfHost(TEAMS, { space: 'audit' })?.label, 'Team audit');
   assert.equal(teamOfHost(TEAMS, { space: 'a' }), null);
   assert.equal(teamOfHost(TEAMS, null), null);
-});
-
-test('what a role may do in a team', () => {
-  const can = (role: TeamRole, state: 'active' | 'pending' = 'active') =>
-    (['members', 'manage', 'rename', 'delete', 'leave', 'write'] as const).filter((action) =>
-      may({ role, state }, action),
-    );
-  assert.deepEqual(can('owner'), ['members', 'manage', 'rename', 'delete', 'leave', 'write']);
-  assert.deepEqual(can('admin'), ['members', 'manage', 'rename', 'leave', 'write']);
-  assert.deepEqual(can('editor'), ['members', 'leave', 'write']);
-  assert.deepEqual(can('reader'), ['members', 'leave']);
-  // Still waiting: nothing of the team shows, they can only go again.
-  assert.deepEqual(can('admin', 'pending'), ['leave']);
-  assert.deepEqual(can('owner', 'pending'), ['delete', 'leave']);
-});
-
-test('which roles someone may give', () => {
-  const active = (role: TeamRole) => ({ role, state: 'active' as const });
-  for (const role of ROLES) assert.deepEqual(assignableRoles('owner', active(role)), ROLES);
-  // Only someone who is in becomes an owner.
-  assert.deepEqual(assignableRoles('owner', { role: 'editor', state: 'pending' }), [
-    'admin',
-    'editor',
-    'reader',
-  ]);
-  assert.deepEqual(assignableRoles('admin', active('owner')), []);
-  for (const role of ['admin', 'editor', 'reader'] as const) {
-    assert.deepEqual(assignableRoles('admin', active(role)), ['admin', 'editor', 'reader']);
-  }
-  for (const mine of ['editor', 'reader'] as const) {
-    for (const role of ROLES) assert.deepEqual(assignableRoles(mine, active(role)), []);
-  }
-});
-
-test('who may be removed and confirmed', () => {
-  assert.equal(mayRemove('owner', { role: 'owner', me: false }), true);
-  assert.equal(mayRemove('owner', { role: 'owner', me: true }), false);
-  assert.equal(mayRemove('admin', { role: 'owner', me: false }), false);
-  assert.equal(mayRemove('admin', { role: 'admin', me: false }), true);
-  assert.equal(mayRemove('admin', { role: 'reader', me: true }), false);
-  assert.equal(mayRemove('editor', { role: 'reader', me: false }), false);
-  assert.equal(mayRemove('reader', { role: 'reader', me: false }), false);
-
-  assert.equal(mayConfirm('owner', { state: 'pending', me: false }), true);
-  assert.equal(mayConfirm('admin', { state: 'pending', me: false }), true);
-  assert.equal(mayConfirm('admin', { state: 'active', me: false }), false);
-  assert.equal(mayConfirm('admin', { state: 'pending', me: true }), false);
-  assert.equal(mayConfirm('editor', { state: 'pending', me: false }), false);
-  assert.equal(mayConfirm('reader', { state: 'pending', me: false }), false);
-});
-
-test('a member this account never compared is confirmed by who manages the team', () => {
-  const member = { state: 'active', me: false, confirmed: false } as const;
-  assert.equal(mayReconfirm('owner', member), true);
-  assert.equal(mayReconfirm('admin', member), true);
-  assert.equal(mayReconfirm('editor', member), false);
-  assert.equal(mayReconfirm('reader', member), false);
-  assert.equal(mayReconfirm('owner', { ...member, confirmed: true }), false);
-  // An older backend says nothing: nobody is marked.
-  assert.equal(mayReconfirm('owner', { state: 'active', me: false }), false);
-  assert.equal(mayReconfirm('owner', { ...member, me: true }), false);
-  // Somebody who waits is let in, not confirmed again.
-  assert.equal(mayReconfirm('owner', { ...member, state: 'pending' }), false);
-});
-
-test('what stands in the way of a team, and the way out', () => {
-  const team = (
-    attention: TeamInfo['attention'],
-    role: TeamRole = 'owner',
-  ): Pick<TeamInfo, 'role' | 'state' | 'attention'> => ({ role, state: 'active', attention });
-  assert.equal(attentionNotice(team(undefined)), null);
-  assert.deepEqual(attentionNotice(team({ kind: 'unavailable' })), {
-    kind: 'unavailable',
-    member: null,
-    confirm: null,
-    leave: false,
-  });
-  // The way out of a key that does not follow is to leave. A name or an
-  // account that came along means nothing there.
-  assert.deepEqual(attentionNotice(team({ kind: 'key-refused', account: 'a', member: 'Ben' })), {
-    kind: 'key-refused',
-    member: null,
-    confirm: null,
-    leave: true,
-  });
-  assert.deepEqual(
-    attentionNotice(team({ kind: 'member-unconfirmed', account: 'a', member: ' Cleo ' })),
-    {
-      kind: 'member-unconfirmed',
-      member: 'Cleo',
-      confirm: { account: 'a', again: false },
-      leave: false,
-    },
-  );
-  for (const kind of ['member-key-changed', 'member-returned'] as const) {
-    const attention = { kind, account: 'a', member: 'Ben' };
-    assert.deepEqual(attentionNotice(team(attention, 'admin'))?.confirm, {
-      account: 'a',
-      again: true,
-    });
-    // Nothing to press for who does not manage the team, or without an account.
-    assert.equal(attentionNotice(team(attention, 'editor'))?.confirm, null);
-    assert.equal(attentionNotice(team({ kind, member: 'Ben' }))?.confirm, null);
-    assert.equal(attentionNotice(team({ kind, account: 'a' }))?.member, null);
-  }
-
-  assert.equal(confirmedBefore({ kind: 'member-key-changed', account: 'a' }, 'a'), true);
-  assert.equal(confirmedBefore({ kind: 'member-returned', account: 'a' }, 'a'), true);
-  assert.equal(confirmedBefore({ kind: 'member-returned', account: 'a' }, 'b'), false);
-  assert.equal(confirmedBefore({ kind: 'member-unconfirmed', account: 'a' }, 'a'), false);
-  assert.equal(confirmedBefore(undefined, 'a'), false);
-});
-
-test('members: who waits first, then by role and name', () => {
-  const member = (displayName: string, role: TeamRole, state: 'active' | 'pending' = 'active') => ({
-    displayName,
-    role,
-    state,
-  });
-  const sorted = sortMembers([
-    member('Zoe', 'reader'),
-    member('Ben', 'editor'),
-    member('Ada', 'editor'),
-    member('Kim', 'owner'),
-    member('Uli', 'reader', 'pending'),
-    member('Max', 'admin'),
-  ]);
-  assert.deepEqual(
-    sorted.map((m) => m.displayName),
-    ['Uli', 'Kim', 'Max', 'Ada', 'Ben', 'Zoe'],
-  );
-});
-
-test('how long an invite still runs', () => {
-  const MIN = 60_000;
-  const HOUR = 60 * MIN;
-  const DAY = 24 * HOUR;
-  const now = 1_700_000_000_000;
-  const left = (ms: number) => inviteRemaining(now + ms, now);
-  assert.deepEqual(left(7 * DAY), { unit: 'days', n: 7 });
-  assert.deepEqual(left(7 * DAY - 5 * MIN), { unit: 'days', n: 7 });
-  assert.deepEqual(left(6 * DAY + 11 * HOUR), { unit: 'days', n: 6 });
-  assert.deepEqual(left(36 * HOUR), { unit: 'days', n: 2 });
-  assert.deepEqual(left(DAY), { unit: 'days', n: 1 });
-  assert.deepEqual(left(23 * HOUR), { unit: 'hours', n: 23 });
-  assert.deepEqual(left(90 * MIN), { unit: 'hours', n: 2 });
-  assert.deepEqual(left(HOUR), { unit: 'hours', n: 1 });
-  assert.deepEqual(left(59 * MIN), { unit: 'minutes', n: 59 });
-  assert.deepEqual(left(1), { unit: 'minutes', n: 1 });
-  assert.equal(left(0), null);
-  assert.equal(left(-DAY), null);
-  assert.equal(inviteRemaining(Number.NaN, now), null);
-});
-
-test('failures: the known kinds pass, anything else is an error with its text', () => {
-  assert.deepEqual(asTeamFailure({ kind: 'last-owner' }), {
-    kind: 'last-owner',
-    message: undefined,
-  });
-  assert.deepEqual(asTeamFailure({ kind: 'limit', message: 'x' }), { kind: 'limit', message: 'x' });
-  assert.deepEqual(asTeamFailure({ kind: 'nope' }), { kind: 'error', message: 'nope' });
-  assert.deepEqual(asTeamFailure({ kind: 'nope', message: 'why' }), {
-    kind: 'error',
-    message: 'why',
-  });
-  assert.deepEqual(asTeamFailure('boom'), { kind: 'error', message: 'boom' });
-});
-
-test('a wrong fingerprint on confirm is its own case, every other failure its kind', () => {
-  assert.equal(
-    failureCase({ kind: 'error', message: 'team: identity-changed for account 7' }),
-    'identity-changed',
-  );
-  assert.equal(failureCase({ kind: 'error', message: 'identity-changed' }), 'identity-changed');
-  assert.equal(failureCase({ kind: 'error', message: 'disk full' }), 'error');
-  assert.equal(failureCase({ kind: 'error' }), 'error');
-  // Only an `error` carries it: the other kinds keep their own sentence.
-  assert.equal(failureCase({ kind: 'offline', message: 'identity-changed' }), 'offline');
-  assert.equal(
-    failureCase(asTeamFailure({ kind: 'error', message: 'identity-changed' })),
-    'identity-changed',
-  );
-  // Too many tries has a sentence of its own, too.
-  assert.equal(failureCase({ kind: 'error', message: 'rate-limited: slow down' }), 'rate-limited');
-  assert.equal(failureCase({ kind: 'limit', message: 'rate-limited' }), 'limit');
 });
 
 test('a group with a read-only host cannot be renamed, moved or dissolved', () => {

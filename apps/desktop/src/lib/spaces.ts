@@ -143,24 +143,19 @@ export function canKeepEntries(space: SpaceInfo, status: SpacesStatus): boolean 
 }
 
 /**
- * The status the forms for a second server start from: this device's name,
- * and nothing else. The new server's store does not exist yet and has no
- * vault, whatever the main one looks like.
+ * The status the forms for a second server start from: nothing. The new
+ * server's store does not exist yet and has no vault, whatever the main one
+ * looks like.
  */
-export function blankStatus(main: SyncStatus): SyncStatus {
+export function blankStatus(): SyncStatus {
   return {
     paired: false,
     serverUrl: null,
-    tlsFingerprint: null,
-    deviceId: null,
-    pairedMs: null,
     lastSyncMs: null,
     last: null,
     pending: 0,
     running: false,
     vault: 'absent',
-    deviceName: main.deviceName,
-    offering: false,
     withheld: { records: 0, hostKeys: false },
     backend: 'none',
     lock: {
@@ -170,8 +165,6 @@ export function blankStatus(main: SyncStatus): SyncStatus {
       live: false,
       liveRefused: false,
       signedInMs: null,
-      moveStartedMs: null,
-      leftBehind: false,
       switchedOff: false,
     },
   };

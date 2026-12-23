@@ -1,31 +1,20 @@
-//! Syncing through a UwULock Server instead of UwUSync.
+//! Syncing through a UwULock Server.
 //!
-//! What stays the same is everything that decides what is true: the records,
-//! their clocks, the merge, the manifests, the seal. UwULock keeps UwUSync's
-//! record model for its suite vault (`docs/uwu-api.md` §6 of UwULock-Server),
-//! so the engine runs unchanged against [`Lock`] as its [`crate::Transport`].
-//! What changes is the transport, the login and where the key comes from:
+//! UwULock keeps one record model for its suite vault (`docs/uwu-api.md` §6
+//! of UwULock-Server): the records, their clocks, the merge, the manifests
+//! and the seal are the engine's, which runs against [`Lock`] as its
+//! [`crate::Transport`]. Signing in is the account's email, master password
+//! and two-step login, as a Bitwarden client ([`sign_in`]); the key is the
+//! space key under the account's extras key; changes elsewhere come over the
+//! realtime channel ([`live`]).
 //!
-//! | | UwUSync | UwULock |
-//! | --- | --- | --- |
-//! | Login | challenge signed by the device key | the account's email, master password and two-step login, as a Bitwarden client ([`sign_in`]) |
-//! | Key | vault key wrapped by the Argon2 master key | the space key, under the account's extras key |
-//! | Pull / push | `/v1/records` | `/uwu/v1/suite/spaces/ssh/records` |
-//! | Live | polling | the realtime channel ([`live`]) |
-//! | New device | pairing | signing in with the account |
-//!
-//! The space key is 32 bytes for XChaCha20-Poly1305, like the UwUSync vault
-//! key, and the space id takes the vault id's place in every record's
-//! associated data — so a space is simply this device's vault with another key
-//! (`uwussh_store::lock`).
-//!
-//! And the move: [`moving`] copies an account from UwUSync to UwULock, checks
-//! the copy, and only then does this device switch.
+//! The space key is 32 bytes for XChaCha20-Poly1305, and the space id takes
+//! the vault id's place in every record's associated data — so a space is
+//! simply this device's vault with another key (`uwussh_store::lock`).
 
 mod account;
 mod api;
 pub mod live;
-pub mod moving;
 
 #[cfg(test)]
 mod fake;
@@ -46,7 +35,6 @@ pub use api::{normalize_server, Lock, LockDevice};
 pub fn app_sync_switched_off(server_url: &str, device: LockDevice) -> Result<bool, TransportError> {
     Ok(Lock::connect(server_url, device)?.app_sync_switched_off())
 }
-pub use moving::{copy_to_lock, Difference, MoveReport, Problem};
 
 use crate::engine::TransportError;
 use uwussh_store::StoreError;
@@ -89,12 +77,6 @@ pub enum LockError {
     SpaceLeft(uuid::Uuid),
     #[error(transparent)]
     Store(#[from] StoreError),
-    #[error("the vault has to be unlocked first")]
-    VaultLocked,
-    /// The copy on UwULock is not what was read from UwUSync. Nothing
-    /// switched.
-    #[error("the copy on UwULock differs in {} records", .0.len())]
-    MoveCheck(Vec<Difference>),
 }
 
 impl From<uwulock_core::Error> for LockError {

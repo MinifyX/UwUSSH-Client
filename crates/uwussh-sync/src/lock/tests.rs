@@ -4,14 +4,13 @@
 use super::fake::{Fake, Live, CODE, EMAIL, PASSWORD};
 use super::*;
 use crate::engine::{Transport, TransportError};
-use crate::{sync_once, MemoryServer, SyncError};
+use crate::{sync_once, SyncError};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Duration;
 use uuid::Uuid;
-use uwussh_proto::{EntityKind, Envelope, Hlc};
-use uwussh_store::{HostDraft, Joining, LockEnrolment, PasswordChange, SecretText, Space, Store};
+use uwussh_store::{HostDraft, Joining, LockEnrolment, PasswordChange, Pushed, Space, Store};
 use uwussh_vault::KdfParams;
 use zeroize::Zeroizing;
 
@@ -435,6 +434,85 @@ fn two_devices_keep_each_other_in_step_through_the_space() {
     assert_eq!((quiet.pulled, quiet.pushed), (0, 0));
 }
 
+/// What `store` has waiting goes to a stand-in for UwUSync: the `others`
+/// pull it, and it counts as sent.
+fn via_uwusync(store: &Store, others: &[&Store]) {
+    let (mut envelopes, _) = store.pending_envelopes(1000).unwrap();
+    for (n, envelope) in envelopes.iter_mut().enumerate() {
+        envelope.seq = Some(n as u64 + 1);
+    }
+    for other in others {
+        other.apply_envelopes(&envelopes).unwrap();
+    }
+    let pushed: Vec<Pushed> = envelopes
+        .iter()
+        .map(|e| Pushed {
+            id: e.id,
+            kind: e.kind,
+            updated_at: e.updated_at,
+            seq: e.seq.unwrap(),
+        })
+        .collect();
+    store.mark_pushed(&pushed).unwrap();
+}
+
+/// A device that synced through UwUSync moves into the space.
+fn moved(fake: &Fake, store: &Store) -> Lock {
+    let signed = signed_in(fake);
+    store
+        .join_space(
+            copy(&signed.space),
+            PASSWORD.as_bytes(),
+            KdfParams::INSECURE_FOR_TESTS,
+            Joining::Moved,
+            &LockEnrolment {
+                server_url: &signed.server_url,
+                email: &signed.email,
+                protected_refresh_token: None,
+                protected_remember_token: None,
+                kdf: &signed.kdf_to_keep(),
+            },
+        )
+        .unwrap();
+    signed.lock
+}
+
+#[test]
+fn devices_that_move_from_uwusync_end_up_in_step_deletions_included() {
+    let fake = Fake::start();
+    // Two devices on one UwUSync vault. `b` was off when `a` deleted "old".
+    let a = Store::open_in_memory().unwrap();
+    a.create_vault_with(b"uwusync master", KdfParams::INSECURE_FOR_TESTS)
+        .unwrap();
+    let header = a.vault_header().unwrap().unwrap();
+    let b = Store::open_in_memory().unwrap();
+    let key = header.unlock_with(b"uwusync master", None).unwrap();
+    b.adopt_vault(&header, key.export_key()).unwrap();
+    a.save_host(draft("prox-1", "192.0.2.10")).unwrap();
+    let old = a.save_host(draft("old", "192.0.2.11")).unwrap();
+    via_uwusync(&a, &[&b]);
+    a.delete_host(old.id).unwrap();
+    via_uwusync(&a, &[]);
+    assert_eq!(names(&b), vec!["old", "prox-1"]);
+
+    // `b` moves first and brings "old" along; `a` follows with the deletion.
+    let lock_b = moved(&fake, &b);
+    sync_once(&b, &lock_b).unwrap();
+    let lock_a = moved(&fake, &a);
+    sync_once(&a, &lock_a).unwrap();
+    sync_once(&b, &lock_b).unwrap();
+    assert_eq!(names(&a), vec!["prox-1"]);
+    assert_eq!(names(&b), vec!["prox-1"]);
+
+    // A device new to the space gets the same, once.
+    let c = Store::open_in_memory().unwrap();
+    let lock_c = joined(&fake, &c);
+    sync_once(&c, &lock_c).unwrap();
+    assert_eq!(names(&c), vec!["prox-1"]);
+    let quiet = sync_once(&a, &lock_a).unwrap();
+    assert_eq!((quiet.pulled, quiet.pushed), (0, 0));
+}
+
 #[test]
 fn a_token_that_ran_out_is_renewed_once_and_the_new_refresh_token_kept() {
     let fake = Fake::start();
@@ -591,230 +669,6 @@ fn only_a_409_about_the_space_asks_for_the_master_password() {
     assert!(store.pending_count().unwrap() > 0);
     sync_once(&store, &lock).unwrap();
     assert!(!fake.records.is_empty());
-}
-
-// ── The move ─────────────────────────────────────────────────────────────
-
-/// A device on UwUSync ([`MemoryServer`]) with a vault of its own and
-/// something in it.
-fn on_uwusync() -> (Store, MemoryServer) {
-    let store = Store::open_in_memory().unwrap();
-    store
-        .create_vault_with(b"uwusync password", KdfParams::INSECURE_FOR_TESTS)
-        .unwrap();
-    let mut host = draft("prox-1", "192.0.2.10");
-    host.password = PasswordChange::Set {
-        value: SecretText::from(Zeroizing::new("hunter2".to_string())),
-    };
-    store.save_host(host).unwrap();
-    store.save_host(draft("nas", "192.0.2.20")).unwrap();
-    let gone = store.save_host(draft("old", "192.0.2.30")).unwrap();
-    store.delete_host(gone.id).unwrap();
-    let server = MemoryServer::new();
-    sync_once(&store, &server).unwrap();
-    (store, server)
-}
-
-/// A record of a kind this build keeps no table for, as a newer build on
-/// another device would have written it to UwUSync.
-fn newer_kind(store: &Store, server: &MemoryServer) -> Envelope {
-    let header = store.vault_header().unwrap().unwrap();
-    let vault = header.unlock(b"uwusync password").unwrap();
-    let id = Uuid::new_v4();
-    let clock = Hlc::new(1_790_000_000_000, 0, 7);
-    let sealed = vault
-        .seal_synced(
-            id,
-            EntityKind::TerminalProfile,
-            clock,
-            false,
-            b"{\"local\":8080}",
-        )
-        .unwrap();
-    let envelope = Envelope {
-        id,
-        vault_id: header.vault_id,
-        kind: EntityKind::TerminalProfile,
-        updated_at: clock,
-        base_seq: 0,
-        deleted: false,
-        nonce: sealed.nonce,
-        blob: sealed.blob,
-        seq: None,
-    };
-    server.store(envelope.clone());
-    envelope
-}
-
-fn move_over(store: &Store, from: &MemoryServer, fake: &Fake) -> (MoveReport, SignedIn) {
-    let signed = signed_in(fake);
-    let report = copy_to_lock(store, from, &signed.lock, &signed.space).unwrap();
-    (report, signed)
-}
-
-#[test]
-fn the_move_copies_everything_checks_it_and_a_second_run_copies_nothing() {
-    let fake = Fake::start();
-    let (store, uwusync) = on_uwusync();
-    let foreign = newer_kind(&store, &uwusync);
-    let before = uwusync.records();
-
-    let (report, signed) = move_over(&store, &uwusync, &fake);
-    // Three hosts (one a tombstone), their identities, one secret, the
-    // record of a newer kind; no manifest.
-    assert_eq!(report.read, report.copied);
-    assert_eq!(report.unreadable, 0);
-    assert!(report.copied >= 6);
-    assert!(fake
-        .records
-        .records()
-        .iter()
-        .all(|r| r.kind != EntityKind::Manifest && r.vault_id == signed.space.id));
-    assert_eq!(uwusync.records(), before, "UwUSync is only read from");
-
-    // The record of a newer kind opens with the space's key, header and all.
-    let moved = fake
-        .records
-        .records()
-        .into_iter()
-        .find(|r| r.id == foreign.id)
-        .unwrap();
-    let space_vault =
-        uwussh_vault::UnlockedVault::from_key(signed.space.id, signed.space.key.clone());
-    let payload = space_vault
-        .open_synced(
-            moved.id,
-            moved.kind,
-            moved.updated_at,
-            moved.deleted,
-            &uwussh_vault::Sealed {
-                nonce: moved.nonce,
-                blob: moved.blob,
-            },
-        )
-        .unwrap();
-    assert_eq!(&*payload, b"{\"local\":8080}");
-
-    let (again, _) = move_over(&store, &uwusync, &fake);
-    assert_eq!(again.copied, 0);
-    assert_eq!(again.already_there, report.copied);
-
-    // Switch, and the first sync there has nothing to send or take.
-    store
-        .join_space(
-            copy(&signed.space),
-            PASSWORD.as_bytes(),
-            KdfParams::INSECURE_FOR_TESTS,
-            Joining::Moved,
-            &LockEnrolment {
-                server_url: &signed.server_url,
-                email: EMAIL,
-                protected_refresh_token: None,
-                protected_remember_token: None,
-                kdf: &signed.kdf_to_keep(),
-            },
-        )
-        .unwrap();
-    let first = sync_once(&store, &signed.lock).unwrap();
-    assert_eq!(
-        (first.pushed, first.conflicts, first.apply.applied),
-        (0, 0, 0)
-    );
-    assert!(first.complete && !first.withheld.any());
-
-    // A new device signs in and has it all, the password included.
-    let other = Store::open_in_memory().unwrap();
-    let lock = joined(&fake, &other);
-    sync_once(&other, &lock).unwrap();
-    assert_eq!(names(&other), vec!["nas", "prox-1"]);
-    let prox = other
-        .list_hosts()
-        .unwrap()
-        .into_iter()
-        .find(|h| h.name == "prox-1")
-        .unwrap();
-    assert_eq!(&**other.reveal_host_password(prox.id).unwrap(), b"hunter2");
-}
-
-#[test]
-fn what_another_device_changed_on_uwulock_meanwhile_is_kept() {
-    let fake = Fake::start();
-    let (store, uwusync) = on_uwusync();
-    let (_, signed) = move_over(&store, &uwusync, &fake);
-
-    // Another device moved first and renamed a host there since.
-    let other = Store::open_in_memory().unwrap();
-    let lock = joined(&fake, &other);
-    sync_once(&other, &lock).unwrap();
-    let host = other
-        .list_hosts()
-        .unwrap()
-        .into_iter()
-        .find(|h| h.name == "nas")
-        .unwrap();
-    let mut edit = draft("nas (new)", &host.address);
-    edit.id = Some(host.id);
-    other.save_host(edit).unwrap();
-    sync_once(&other, &lock).unwrap();
-
-    let report = copy_to_lock(&store, &uwusync, &signed.lock, &signed.space).unwrap();
-    // The host and its login were edited there.
-    assert_eq!(report.newer_there, 2);
-    assert_eq!(report.copied, 0);
-}
-
-#[test]
-fn a_copy_the_server_keeps_back_stops_the_move() {
-    let fake = Fake::start();
-    let (store, uwusync) = on_uwusync();
-    let signed = signed_in(&fake);
-    let kept_back = uwusync
-        .records()
-        .into_iter()
-        .find(|r| r.kind == EntityKind::Host && !r.deleted)
-        .unwrap()
-        .id;
-    fake.records.withhold(kept_back);
-    match copy_to_lock(&store, &uwusync, &signed.lock, &signed.space) {
-        Err(LockError::MoveCheck(differences)) => {
-            assert_eq!(differences.len(), 1);
-            assert_eq!(differences[0].id, kept_back);
-            assert_eq!(differences[0].problem, Problem::Missing);
-        }
-        other => panic!("{:?}", other.map(|_| ())),
-    }
-    assert!(store.sync_state().unwrap().paired() || !store.lock_state().unwrap().active);
-}
-
-#[test]
-fn headers_a_server_made_up_do_not_pass_the_check() {
-    let fake = Fake::start();
-    let (store, uwusync) = on_uwusync();
-    let signed = signed_in(&fake);
-    // Every record the move reads back claims to be newer than it is, as if
-    // another device had written it since: by the headers alone, the copy
-    // would pass and this device forget UwUSync.
-    fake.account.lock().forge_pulls = true;
-    match copy_to_lock(&store, &uwusync, &signed.lock, &signed.space) {
-        Err(LockError::MoveCheck(differences)) => {
-            assert!(differences.len() >= 6, "{differences:?}");
-            assert!(differences.iter().all(|d| d.problem == Problem::Missing));
-        }
-        other => panic!("{:?}", other.map(|_| ())),
-    }
-}
-
-#[test]
-fn a_locked_vault_moves_nothing() {
-    let fake = Fake::start();
-    let (store, uwusync) = on_uwusync();
-    store.lock_vault();
-    let signed = signed_in(&fake);
-    assert!(matches!(
-        copy_to_lock(&store, &uwusync, &signed.lock, &signed.space),
-        Err(LockError::VaultLocked)
-    ));
-    assert!(fake.records.is_empty());
 }
 
 // ── Realtime ─────────────────────────────────────────────────────────────
@@ -1007,7 +861,7 @@ fn app_sync_switched_off_waits_and_keeps_the_session_for_when_it_is_on_again() {
 }
 
 #[test]
-fn signing_in_or_moving_to_a_server_with_app_sync_off_says_so_before_anything_is_sent() {
+fn signing_in_to_a_server_with_app_sync_off_says_so_before_anything_is_sent() {
     let fake = Fake::start();
     fake.switch_suite(true);
     assert!(app_sync_switched_off(&fake.url, device()).unwrap());
@@ -1020,18 +874,8 @@ fn signing_in_or_moving_to_a_server_with_app_sync_off_says_so_before_anything_is
         .requests()
         .iter()
         .any(|r| r.ends_with("/connect/token") || r.ends_with("/prelogin")));
-
-    // Switched off between the sign-in and the copy: the move stops, and
-    // the device stays on UwUSync.
     fake.switch_suite(false);
     assert!(!app_sync_switched_off(&fake.url, device()).unwrap());
-    let (store, uwusync) = on_uwusync();
-    let signed = signed_in(&fake);
-    fake.switch_suite(true);
-    assert!(matches!(
-        copy_to_lock(&store, &uwusync, &signed.lock, &signed.space),
-        Err(LockError::Transport(TransportError::SwitchedOff))
-    ));
 
     // A server before feature switches says nothing about it.
     fake.account.lock().switches = false;

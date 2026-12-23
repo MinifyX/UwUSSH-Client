@@ -55,7 +55,7 @@ export function Palette(props: Props) {
     if (!open) return;
     setQuery('');
     void syncStatus()
-      .then((status) => setCanSync(status.backend !== 'none' && !status.running))
+      .then((status) => setCanSync(status.backend === 'uwulock' && !status.running))
       .catch(() => setCanSync(false));
     void vaultState()
       .then((state) => setUnlocked(state.status === 'unlocked'))

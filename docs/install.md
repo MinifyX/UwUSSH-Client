@@ -129,9 +129,9 @@ only your user can read, which protects less against someone with your disk.
   already open. Right-click the host for **Open another tab**.
 - Nothing opens on its own when UwUSSH starts. **Settings → Terminal → Open on
   start** can open a local shell or chosen hosts instead.
-- **Several computers?** Settings → Sync connects a
-  [UwUSync server](https://github.com/MinifyX/UwUSync-Server) of your own, and
-  keeps hosts, keys and passwords the same everywhere, end-to-end encrypted.
+- **Several computers?** Settings → Sync signs in to your
+  [UwULock](https://github.com/MinifyX/UwULock-Server) account and keeps hosts,
+  keys and passwords the same everywhere, end-to-end encrypted.
 
 ## Updates
 
@@ -316,8 +316,8 @@ gegen jemanden mit deiner Festplatte.
   Tab, der schon offen ist. Rechtsklick auf den Host → **Weiteren Tab öffnen**.
 - Beim Start öffnet UwUSSH nichts von selbst. **Einstellungen → Terminal → Beim
   Start öffnen** kann stattdessen eine lokale Shell oder bestimmte Hosts öffnen.
-- **Mehrere Rechner?** Einstellungen → Sync verbindet einen eigenen
-  [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server) und hält Hosts, Keys
+- **Mehrere Rechner?** Einstellungen → Sync meldet sich bei deinem
+  [UwULock](https://github.com/MinifyX/UwULock-Server)-Konto an und hält Hosts, Keys
   und Passwörter überall gleich, Ende-zu-Ende-verschlüsselt.
 
 ## Updates

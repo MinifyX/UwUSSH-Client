@@ -97,7 +97,10 @@ export function Home(props: Props) {
   const syncTrouble =
     sync !== null &&
     sync.backend !== 'none' &&
-    (Boolean(sync.last?.error) || sync.withheld.records > 0 || sync.lock.needsSignIn);
+    (sync.backend === 'uwusync' ||
+      Boolean(sync.last?.error) ||
+      sync.withheld.records > 0 ||
+      sync.lock.needsSignIn);
 
   const submitQuick = () => {
     const target = parseQuickConnect(quick);
@@ -274,7 +277,11 @@ export function Home(props: Props) {
             {syncTrouble && (
               <li>
                 <Icon icon={ICONS.sync} size="sm" />
-                <span>{t('Sync braucht dich.')}</span>
+                <span>
+                  {sync.backend === 'uwusync'
+                    ? t('UwUSync gibt es nicht mehr: Zieh zu UwULock um.')
+                    : t('Sync braucht dich.')}
+                </span>
                 <Button size="sm" variant="ghost" onClick={props.onSyncSettings}>
                   {t('Ansehen')}
                 </Button>

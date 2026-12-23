@@ -24,16 +24,11 @@ import type { SpaceInfo, SpacesStatus, SyncStatus } from '../src/lib/sync.ts';
 const STATUS: SyncStatus = {
   paired: true,
   serverUrl: 'https://sync.example.com:8443',
-  tlsFingerprint: 'SHA256:abc',
-  deviceId: 'd1',
-  pairedMs: 1,
   lastSyncMs: 2,
   last: null,
   pending: 3,
   running: false,
   vault: 'unlocked',
-  deviceName: 'Laptop',
-  offering: false,
   withheld: { records: 0, hostKeys: false },
   backend: 'uwusync',
   lock: {
@@ -43,8 +38,6 @@ const STATUS: SyncStatus = {
     live: false,
     liveRefused: false,
     signedInMs: null,
-    moveStartedMs: null,
-    leftBehind: false,
     switchedOff: false,
   },
 };
@@ -191,9 +184,8 @@ test('entries can be taken over only while both servers are open', () => {
   assert.equal(canKeepEntries(ONE.spaces[0]!, ONE), false);
 });
 
-test('the forms for a second server start empty, with this device’s name', () => {
-  const blank = blankStatus({ ...STATUS, lock: { ...STATUS.lock, email: 'me@example.com' } });
-  assert.equal(blank.deviceName, 'Laptop');
+test('the forms for a second server start empty', () => {
+  const blank = blankStatus();
   assert.equal(blank.vault, 'absent');
   assert.equal(blank.backend, 'none');
   assert.equal(blank.paired, false);

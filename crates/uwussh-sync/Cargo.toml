@@ -1,6 +1,6 @@
 [package]
 name = "uwussh-sync"
-description = "Offline-first sync client for UwUSSH: outbox, clocks, conflict resolution"
+description = "Offline-first sync client for UwUSSH against a UwULock Server: outbox, clocks, conflict resolution"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -19,17 +19,13 @@ thiserror.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 rustls = { version = "0.23.45", default-features = false, features = ["ring", "std", "logging", "tls12"] }
-x509-cert = "0.3.0"
-ed25519-dalek = "3.0.0"
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "form", "json", "query", "rustls-no-provider"] }
 url = "2.5"
 base64.workspace = true
-sha2 = "0.11"
 webpki-roots = "1.0.9"
 # The operating system's trust store next to the public roots, so a server
 # behind a company's or a home network's own CA can be reached too.
 rustls-native-certs = "0.8"
-spake2 = "0.4"
 rand.workspace = true
 serde_json.workspace = true
 uwulock-core.workspace = true

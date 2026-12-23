@@ -57,9 +57,11 @@ impl SyncState {
     }
 }
 
-/// What a pairing agreed on, on its way into the database.
+/// What a UwUSync pairing agreed on. Only tests still write one: devices
+/// read what an earlier build kept, for the move to UwULock.
+#[cfg(test)]
 #[derive(Debug, Clone)]
-pub struct Enrolment {
+pub(crate) struct Enrolment {
     pub server_url: String,
     pub account_id: Uuid,
     pub device_id: Uuid,
@@ -225,7 +227,8 @@ impl Store {
     /// Remember a pairing: where the server is, who this device is there, and
     /// the two secrets, sealed by `protect` — the same operating-system seal
     /// the remembered vault key uses.
-    pub fn save_enrolment(
+    #[cfg(test)]
+    pub(crate) fn save_enrolment(
         &self,
         enrolment: &Enrolment,
         device_key: &[u8; 32],
@@ -601,16 +604,14 @@ impl Store {
         header: &uwussh_vault::VaultHeader,
         key: Zeroizing<[u8; 32]>,
     ) -> Result<()> {
-        self.adopt(header, key, Carry::Push, |_| Ok(()))
+        self.adopt(header, key, |_| Ok(()))
     }
 
-    /// [`Self::adopt_vault`], with what becomes of the records here and one
-    /// more step inside the same transaction.
+    /// [`Self::adopt_vault`], with one more step inside the same transaction.
     pub(crate) fn adopt(
         &self,
         header: &uwussh_vault::VaultHeader,
         key: Zeroizing<[u8; 32]>,
-        carry: Carry,
         also: impl FnOnce(&Transaction) -> Result<()>,
     ) -> Result<()> {
         let adopted = UnlockedVault::from_key(header.vault_id, key);
@@ -671,11 +672,6 @@ impl Store {
                 &format!("UPDATE {table} SET vault_id = ?1, server_seq = 0"),
                 [&vault_id],
             )?;
-            if carry == Carry::Moved {
-                // Everything here is on the server already, sealed for this
-                // vault: the first pull says so record by record.
-                continue;
-            }
             // A placeholder for a record that has not arrived is not a
             // record: it keeps the zero clock and stays out of the outbox.
             tx.execute(
@@ -704,16 +700,6 @@ impl Store {
         tracing::info!(vault = %header.vault_id, "vault of an account adopted");
         Ok(())
     }
-}
-
-/// What becomes of this device's records when it adopts another vault.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Carry {
-    /// They are new to the account: every one waits to be pushed.
-    Push,
-    /// They were just copied to the account's server by the move from
-    /// UwUSync: nothing waits that did not wait before.
-    Moved,
 }
 
 /// Rows of one kind waiting to be pushed, with their payload built.

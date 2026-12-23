@@ -1,6 +1,5 @@
 import { Button, Hint, PasswordInput, StatusDot, type StatusState } from '@uwusuite/design';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { copyText } from '../lib/clipboard';
 import { locale, t, useLanguage } from '../lib/i18n';
 import {
   asSyncFailure,
@@ -9,10 +8,12 @@ import {
   type SyncFailure,
   type SyncStatus,
 } from '../lib/sync';
+import { useSpaces } from '../lib/teamCommands';
+import { teamsOnServer } from '../lib/teams';
 import { Modal } from './Modal';
 
-// What both ways of syncing show: UwUSync's pages in SyncSettings, UwULock's
-// in LockSync.
+// What the sync pages share: SyncSettings (the servers, and a device still on
+// UwUSync) and LockSync (UwULock).
 
 /**
  * Which server the sync pages inside talk to. With one server nothing sets
@@ -44,18 +45,10 @@ export function failureText(failure: SyncFailure): string {
       return t('Der Tresor ist gesperrt.');
     case 'password-wrong':
       return t('Das Master-Passwort war falsch.');
-    case 'bad-code':
-      return t('Das ist kein gültiger Code. Kopiere ihn am besten vollständig.');
     case 'unreachable':
       return t('Der Server ist nicht erreichbar: {reason}', { reason: failure.message });
     case 'refused':
       return t('Der Server hat abgelehnt: {reason}', { reason: failure.message });
-    case 'pairing-failed':
-      return t('Die Kopplung hat nicht geklappt: {reason}', { reason: failure.message });
-    case 'sso-failed':
-      return t('Die Anmeldung mit UwUAuth hat nicht geklappt: {reason}', {
-        reason: failure.message,
-      });
     case 'sign-in':
       return t('Die Anmeldung bei UwULock ist abgelaufen. Melde dich neu an.');
     case 'switched-off':
@@ -78,11 +71,6 @@ export function failureText(failure: SyncFailure): string {
     case 'space-left':
       return t(
         'UwULock bietet für deine UwUSSH-Daten einen alten Schlüssel an, den dieses Gerät schon durch einen neuen ersetzt hat. So sähe es aus, wenn der Server ein ausgesperrtes Gerät wieder mitlesen lassen wollte – UwUSSH meldet sich deshalb nicht an. Frag bei der Person nach, die den Server betreibt.',
-      );
-    case 'move-check':
-      return t(
-        'Die Kopie auf UwULock stimmt in {n} Einträgen nicht mit UwUSync überein. UwUSSH bleibt deshalb bei UwUSync – versuch es später noch einmal.',
-        { n: failure.differences.length },
       );
     default:
       return failure.message;
@@ -127,14 +115,6 @@ export function ago(ms: number): string {
   if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');
   if (abs < 86_400) return format.format(Math.round(seconds / 3600), 'hour');
   return format.format(Math.round(seconds / 86_400), 'day');
-}
-
-export async function copy(text: string) {
-  try {
-    await copyText(text);
-  } catch {
-    // The page's clipboard can be off; the code is on screen to type.
-  }
 }
 
 /**
@@ -217,6 +197,7 @@ export function PassDetails({ status }: { status: SyncStatus }) {
  * runs, mint otherwise. The text next to it says the same.
  */
 export function syncDot(status: SyncStatus): StatusState {
+  if (status.backend === 'uwusync') return 'error';
   if (status.vault !== 'unlocked') return 'offline';
   if (status.last?.error || status.withheld.records > 0 || status.lock.needsSignIn) return 'error';
   if (status.running) return 'connecting';
@@ -347,5 +328,43 @@ export function PasswordConfirm({
         <button type="submit" hidden />
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Teams lived on UwUSync only. Moving or leaving keeps them on this device
+ * without sync (`stays`); removing the server takes them along.
+ */
+export function TeamsNote({ server, stays }: { server: string | undefined; stays?: boolean }) {
+  useLanguage();
+  const teams = teamsOnServer(useSpaces(), server);
+  if (teams.length === 0) return null;
+  const names = teams.map((team) => team.label.trim()).join(', ');
+  if (stays) {
+    return (
+      <Hint tone="info">
+        {teams.length === 1
+          ? t(
+              'Das Team {team} gab es nur auf UwUSync. Es bleibt auf diesem Gerät, wird aber nicht mehr abgeglichen.',
+              { team: names },
+            )
+          : t(
+              'Die Teams {teams} gab es nur auf UwUSync. Sie bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.',
+              { teams: names },
+            )}
+      </Hint>
+    );
+  }
+  return (
+    <Hint tone="warning">
+      <span className="sr-only">{t('Achtung:')} </span>
+      {teams.length === 1
+        ? t('Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.', {
+            team: names,
+          })
+        : t('Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.', {
+            teams: names,
+          })}
+    </Hint>
   );
 }

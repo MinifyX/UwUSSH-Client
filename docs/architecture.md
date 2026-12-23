@@ -184,6 +184,13 @@ unlocking anything.
 
 Offline-first: everything lands in SQLite first, the server is a relay.
 
+The server is a UwULock Server ([Through UwULock](#through-uwulock)). UwUSync
+Server, which this app synced with first, is discontinued (December 2026); its
+record model is the one UwULock's suite vault took over, so the sections below
+still describe what travels. What the client keeps of UwUSync is the old
+pairing in `sync_state`, read only to offer the move, and the account key a
+UwUSync vault may need to open.
+
 ### The envelope
 
 A record travels as an envelope — id, kind, vault, clock, tombstone flag — plus
@@ -346,42 +353,25 @@ the same duplicate detection as an import.
 
 ### Settings → Sync
 
-The interface is `sync.rs` in the app, a thin layer over `uwussh_sync::flow`,
-which puts the steps in their order once: **Connect a server** takes the
-setup code the server prints, the master password (checked against the vault
-that is here, or a new one) and a device name, makes the account and shows the
-recovery kit — the account key in its printed form, with the server and its
-fingerprint — closable only after "I've written it down". The vault here is
-wrapped under the account key only once the server has taken the account and
-this device has kept the key: a refusal leaves it as it was. (Up to
-0.1.0-beta.8 it was wrapped first, and a refused connect left a vault needing
-a key nobody had; the vault dialog now offers a device that still opens such a
-vault on its own a new master password.) **Recovery kit** shows the kit again
-on any paired device, for the master password — every one of them keeps the
-key anyway, and a kit seen once is easily lost.
-**Pair with a device** takes the long code another device shows (`uwu2_…`, which
-carries the address and fingerprint) or the short one read out loud plus the
-address; a vault already on this device is opened first, because its secrets
-move into the account's. **Add a device** shows both codes with a ten-minute
-countdown and waits; **Revoke** needs the master password; **Disconnect**
-re-wraps the vault without the account key once the password opened it, so the
-password alone opens it again, and tells the server this device left.
+The interface is `sync.rs` in the app (the worker, the status, leaving UwUSync)
+and `lock.rs` (signing in to UwULock, signing out, the realtime channel). A
+device that syncs nowhere signs in to UwULock; a device still paired with
+UwUSync sees a calm note that UwUSync is gone and everything is still here,
+with **Move to UwULock** and **Disconnect** (re-wraps the vault without the
+account key, so the password alone opens it again).
 
 A worker thread, not the terminals' runtime, runs the passes: every five
 seconds it looks whether something waits to be pushed, pulls once a minute, and
-at once when the page asks. It runs only while the vault is open, drops its
-connection after any failure (the next pass connects afresh) and backs off for
-half a minute. A pass that brought changes tells the page, which loads the host
-list again. Unlocking a synced vault takes the account key the device kept; a
-device that lost it asks for the recovery kit's code next to the password.
-
-The transport is careful about a server that lies: addresses are parsed the
-way reqwest parses them (plain HTTP only to a loopback host), redirects are
-not followed, answers are read up to a limit, a pass pulls at most a thousand
-pages, and a failed pairing always closes its session. Phase E of the
-end-to-end run drives two app instances against a real server (see below).
+at once when the page asks. It runs only while the vault is open and backs off
+for half a minute after a failure. A pass that brought changes tells the page,
+which loads the host list again. Unlocking a vault that still needs a UwUSync
+account key takes the one the device kept; a device that lost it asks for the
+recovery kit's code next to the password.
 
 ### The protocol
+
+UwUSync's, for the record: UwULock's suite vault speaks the same records under
+`/uwu/v1/suite/spaces/<space>/records`.
 
 | Endpoint                             | Purpose                                                                     |
 | ------------------------------------ | --------------------------------------------------------------------------- |
@@ -405,9 +395,9 @@ needs no channel back, and SSE survives every reverse proxy.
 
 ### Through UwULock
 
-A device can sync through a UwULock Server instead: the suite vault of the
-person's UwULock account (`docs/uwu-api.md` §3–§6 in UwULock-Server) speaks
-UwUSync's record model, so everything above — envelopes, clocks, the merge,
+A device syncs through a UwULock Server: the suite vault of the person's
+UwULock account (`docs/uwu-api.md` §3–§6 in UwULock-Server) speaks UwUSync's
+record model, so everything above — envelopes, clocks, the merge,
 the manifests, the seal — stays as it is, and only the transport, the login
 and where the key comes from change (`uwussh_sync::lock`).
 
@@ -498,30 +488,22 @@ it is open, the minute's pull becomes a quarter of an hour's. A `reset` from a
 pull (a cursor older than the server remembers) pulls everything from the
 start, merged as after a fresh install.
 
-**The move from UwUSync** (`uwussh_sync::lock::moving`, Settings → Sync → Move
-to UwULock) needs the device synced with UwUSync and unlocked: it signs in,
-makes or takes the space, pushes what waits to UwUSync, reads everything
-UwUSync holds and opens it with the vault key here, seals each record again for
-the space — same id, kind, clock and tombstone, new nonce — except manifests,
-and pushes what the space does not hold at least as new (conflicts with another
-device's move go through the merge rule). Then it reads the space back, opens
-every record with the space's key — header included, so a header the server
-made up counts as missing — and holds it against what was read; one missing or
-older record stops the move, and the device stays on UwUSync. It keeps only the
-headers and opened payloads, never the sealed pages, and stops when either
-server sends more than a UwULock space holds (50 000 records, 256 MiB). Only
-after that does it switch, in one transaction: vault adopted without marking anything to push, UwULock the
-backend, the UwUSync pairing forgotten. UwUSync is only ever read from; the
-page then offers to remove the device there, and says so when it was the last
-one. Running the move again, after an interruption or on the next device, skips
-what is there already.
+**The move from UwUSync** (Settings → Sync → Move to UwULock) is a sign-in
+(`lock_sign_in`) on a device still paired with UwUSync: `Store::join_space`
+with `Joining::Moved` adopts the space as any sign-in does — every record here
+re-sealed for it and waiting to be pushed — and forgets the UwUSync pairing in
+the same transaction. Nothing is read from or sent to the UwUSync server, so
+the move works with that server long gone. Each device moves on its own; what
+two devices both had meets in the merge rule like any other sync. Deletions
+UwUSync already had are pushed along too, so a device that missed one cannot
+bring the record back. Teams lived on UwUSync only: their spaces stay on the
+device, without sync.
 
 ### Two servers
 
-A device can sync with two servers at once, in any mix of UwUSync and
-UwULock. Nothing above changes for that, because **a space is one store
+A device can sync with two UwULock servers (or accounts) at once. Nothing above changes for that, because **a space is one store
 file**: the main space is `uwussh.db`, the second server is a second store in
-`spaces/<uuid>.db` beside it, with its own vault, its own pairing or UwULock
+`spaces/<uuid>.db` beside it, with its own vault, its own UwULock
 session and its own cursor. `uwussh_store::Spaces` (`spaces.rs`) holds them
 and is what the app talks to; the app keeps one sync worker and one realtime
 listener per space (`Syncs` in the app's `sync.rs`).
@@ -572,197 +554,18 @@ listener per space (`Syncs` in the app's `sync.rs`).
 
 ### Teams
 
-A team is a vault several accounts share, on a UwUSync server that has teams
-switched on (`GET /v1/teams/policy`; a server from before teams answers 404
-and a UwULock server has none — both are simply "no teams here"). The
-server's side is in its `docs/teams.md`.
+Teams were vaults several accounts shared on a UwUSync server. They went with
+UwUSync: a team space already on a device stays there, opened through the key
+chain like a second server's vault (`uwussh_store::team`, `spaces.rs`), but no
+longer syncs. It goes only with its server, when that is removed.
 
-- **A team is a space.** On the device it is a store of its own under
-  `spaces/`, a child of the server it is reached through and listed right
-  after it (`kind: team`, `parent`, the team's name as its label). Hosts,
-  keys, tunnels and groups in it work like anywhere else. A team this account
-  only reads is `readOnly`: the store layer refuses every write to it, and
-  the server refuses them again.
-- **Its key is not a password's.** A team store is sealed under the team
-  key. The device keeps that key sealed under the main vault's, like a second
-  server's, so the main password opens everything; a team space never asks
-  for one.
-- **The member key.** Every account has one X25519 key pair for teams. The
-  private half is sealed under the account's vault key and kept by the
-  server, so each device of the account opens it; the public half is what
-  the server lists to others, and its fingerprint (SHA-256, eight groups of
-  four) is what people compare.
-- **A wrap** is the team key in a sealed box for one member, bound to the
-  team, the epoch, the account and the recipient's key. It carries the marks
-  of up to eight earlier team keys — a mark is a hash of a key under a label
-  of its own — and never such a key itself: somebody let in today is handed
-  nothing that opens what was sealed before. Anybody can make a sealed box,
-  the server too; the marks are what a device checks a new key against
-  (below).
-- **What an account writes down about a team** is kept in the account's own
-  vault on that server, sealed and synced among its devices like a password:
-  the epoch and the mark of the team key it last took, and for each member
-  the public key it takes them to have. Not in the team's records —
-  everybody with the team key writes those, and the server decides which of
-  them a device gets to see. (An earlier build kept confirmed keys there.
-  Nothing reads them any more, and a rotation clears them away.)
-- **Joining.** An invite code makes the account a waiting member. An owner
-  or admin compares the newcomer's fingerprint with them and confirms: the
-  client wraps the team key only for a listed key that has exactly that
-  fingerprint, and writes that key down for the confirming account. Until
-  then the newcomer sees the team's name and nothing else.
-- **Removing a member** who had the key asks for a new one. Whoever manages
-  the team rotates: pull to the end, wrap a fresh key for every active
-  member, have the server switch epoch — it deletes the team's records,
-  sealed under the old key — and push everything again under the new one.
-  The device that removes somebody writes down that it owes the team a key
-  before the server hears of the removal, and rotates until it has, whether
-  or not the server says one is needed (`needs_rotation`); the page is told
-  when the new key is still to come. Where the device has the team, that is
-  kept with the team's store; where it has not, in the account's own vault,
-  so another of its devices finds it. The rotation itself is noted in the
-  store before the request, so one that stopped half way is finished on the
-  next pass; other members follow the new epoch, re-seal, and send what the
-  server did not send back. Removing someone also lists the hosts with a
-  stored password or key: a new team key does not change a login on a
-  machine.
-- **Who a rotation wraps for.** The members the server lists as active, held
-  against what the rotating account wrote down. A member listed with another
-  key than the one written down, or listed again after this account took
-  them out, gets nothing: the rotation does not happen, the team says so
-  (`attention`), and it goes on once somebody who manages the team compared
-  that member's fingerprint again — the same confirmation as for a newcomer.
-  A member this account has nothing written down about — somebody else let
-  them in, or the server lists an account nobody did — gets nothing either:
-  nothing is written down on sight, the rotation waits
-  (`attention: member-unconfirmed`) and the key stays owed. Somebody else
-  who manages the team and has compared every member rotates in the
-  meantime; this account does once it compared that member too, which is a
-  note in its own vault and no request to the server. The member list says
-  whom this account has not compared (`confirmed`). So a rotating account
-  wraps only for keys it compared itself — the team's creator for
-  everybody they let in, an admin for the members they went through — and a
-  server acting alone gets no account a team key. An account can only vouch
-  for what it compared itself.
-- **What a device takes from the server.** A key is accepted only when it
-  comes after the one this account wrote down and, where the device has the
-  team, after the one the device holds: the same key under the same epoch,
-  or a wrap that carries the mark of that key at the right place among its
-  earlier ones. An epoch that went backwards, another key under the same
-  epoch, or a jump of more than eight rotations leaves the team as it is,
-  unsynced, and says so (`attention`); leaving and joining again is the way
-  out. Only the first key an account ever sees for a team is taken as it
-  comes — on any of its devices, as long as the note reached that device; a
-  server that keeps the note back from a new device is taken at its word
-  there, as it is for the account's first.
-- **What a new key proves.** That whoever made it knew the key before it.
-  That is enough against the server by itself, which never had one. It is
-  not enough against somebody who was in the team and is not any more: they
-  knew a key, and together with the server they can make a next one that
-  every device accepts. Nothing is signed; telling a rotation by an admin
-  from one by anybody who had the key would take that.
-- **Learning about teams** happens in the sync pass of the team's server
-  (the client reads no event stream): list the teams, bring each active
-  one's space to the server's epoch, push and pull its mailbox. A team's
-  mailbox has no manifests; a server that keeps a team's record back is not
-  noticed the way it is in an account's own mailbox.
-- **When a team leaves the device.** When the account leaves or deletes it,
-  when the server is disconnected or moved to UwULock, or when the server,
-  asked about that team, answers that there is no such team for this account
-  (404 on the team's own routes). A list of teams that comes without it is
-  not that: the file stays, with what was not sent yet, and the team is shown
-  as not available. Neither is a space the handed-out key does not open. What
-  the account wrote down about the team's key outlives the space unless the
-  account itself left, so a team that comes back is held to it; redeeming an
-  invite starts over.
-- Shortcuts, stored texts and the assistant's settings are personal and never
-  in a team. A backup or an import does not write into a team.
+## The account key
 
-## The sync server
-
-One binary, one Docker image, one SQLite file — and deliberately dumb. It hands
-out sequence numbers, keeps the newest version of each record, pages through
-them from a cursor, and refuses a write whose `base_seq` is not the version it
-holds. It cannot read a record, so it cannot merge one either; everything clever
-happens on the devices.
-
-```
-accounts (id, vault_id, kdf_*, salt, wrapped_key, auth_verifier, created_ms)
-devices  (id, account_id, name, public_key, cursor, last_seen_ms, revoked_ms)
-records  (account_id, id, kind, seq, hlc, deleted, nonce, blob)
-invites  (code_hash, expires_ms, used_ms)
-```
-
-What it does enforce is size and rate, which needs no key: 500 records per
-request, 256 KiB per envelope, a 24-byte nonce, the schema version, and limits
-on account creation, login and pairing. A record too large for that is left out
-of a push rather than offered and refused, so one oversized snippet cannot stop
-everything else from syncing.
-
-`UWUSYNC_TLS=auto` generates a certificate on first start and logs its
-fingerprint; the app pins it, which is the model an SSH client uses anyway, and
-pairing passes the fingerprint to the joining device inside the SPAKE2 channel.
-No domain, no Let's Encrypt, works over a Tailscale address. A reverse proxy
-with a real certificate is still an option; plain HTTP is not, except against
-localhost.
-
-Backups are `VACUUM INTO`, not a copy of a live WAL database, plus a nightly
-snapshot with fourteen kept — cheap insurance against a client bug that pushes
-nonsense to every device.
-
-### The account key, and how a device joins
-
-```
-master password ── Argon2id(salt, params) ──┐
-account key (128 bits, on paired devices)  ┴─ HKDF
-     ├─ master key   never leaves the device  → wraps the vault key
-     └─ auth secret  → the server stores only its SHA-256
-```
-
-The account key is the part the server never sees, and it is what makes a stolen
-server database worthless: without it, whoever took the server could guess the
-master password offline against the wrapped vault key it has to store. The cost
-is stated plainly in the setup: losing every device **and** the recovery kit
-means losing the data.
-
-The key is 128 bits, and it is mixed in _after_ Argon2id through HKDF rather
-than into Argon2's salt. That is what makes turning sync on cheap for a vault
-that already has hosts: the salt, the parameters and every record stay as they
-are, and one 32-byte key is wrapped again. Changing the master password is the
-same operation, so there is one function for both.
-
-On paper the key is 28 characters in four groups, from an alphabet with no
-letter that can be read as a digit, with two characters of checksum. A mistyped
-kit therefore says "typo" rather than "wrong password" — which is the
-difference between looking in the right place and the wrong one. A vault that
-needs the key says so in its header, and the server passes that on to a joining
-device, for the same reason.
-
-Pairing follows Magic Wormhole rather than a QR code, because desktops rarely
-have cameras. The device that is already in shows `K7M4Q-tiger-radio-kiwi`: the
-server's session id and three of 128 words — exactly 128, so one random byte
-picks one without favouring any. A word that is not on the list means the code
-was misheard rather than mistyped, and those are worth telling apart. Next to
-it sits one pasteable string carrying the address and the fingerprint too, for
-when the two devices can copy and paste at each other.
-
-Then SPAKE2 over the server's relay gives the two a key the server cannot
-derive, and an attacker exactly one guess per code. **The order is what makes
-that guess worthless**: messages, then the joining device proves it derived the
-same key, and only then does the other one hand over the certificate
-fingerprint, the account key and a one-time token. Handing the secret over
-first and asking afterwards would give it to that one guess. Last, the joining
-device says what it is called, so the other can show a name instead of "a
-device".
-
-The server hands over the wrapped vault key only once the new device has proved
-it knows the master password as well. So an intercepted code is worth nothing
-without the password, and the password is worth nothing without a device that
-approved the join.
-
-`uwussh-sync`'s `flow` module is where these steps are put in order, once —
-connect a server, offer a pairing, join from one — so the interface above has
-three calls and no chance to get the order wrong.
+A vault that synced with UwUSync was wrapped under the master password **and**
+a 128-bit account key, mixed in after Argon2id through HKDF, which the server
+never saw. Such a vault still says so in its header; the device opens it with
+the key it kept (or the recovery kit's code). Moving to UwULock or leaving
+UwUSync wraps the vault again without it.
 
 ## Import
 
@@ -1324,17 +1127,6 @@ the vault key sealed with DPAPI when the vault is remembered on this device (see
   device remembers, dragging hosts between groups and workspaces, a file tab
   downloading and uploading by drag and drop, and an export that a fourth phase
   reads back into a fresh database, wrong password first.
-
-  Phase E (0.1.0-beta.8) is sync, for real: a UwUSync server from the sibling
-  repository with its own certificate, and two app instances — one through
-  `pnpm tauri dev`, one straight from the debug binary on its own DevTools port
-  and database. The first connects with the setup code, is shown the recovery
-  kit, imports a host and offers a pairing code; the second types the short
-  code with the address and fingerprint and gets the host; a group made on the
-  second reaches the first; the first revokes the second with the master
-  password (a wrong one first), whose next pass is refused; and the revoked
-  device leaves, after which the master password alone opens its vault and its
-  hosts are still there. `run.mjs --only=e` runs just that.
 
 - **Every push to main and every pull request** runs `.github/workflows/ci.yml`:
   Prettier and the locale check, the type check and the front-end builds, then
