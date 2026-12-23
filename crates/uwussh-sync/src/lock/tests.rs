@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Duration;
 use uuid::Uuid;
-use uwussh_store::{HostDraft, Joining, LockEnrolment, PasswordChange, Space, Store};
+use uwussh_store::{HostDraft, Joining, LockEnrolment, PasswordChange, Pushed, Space, Store};
 use uwussh_vault::KdfParams;
 use zeroize::Zeroizing;
 
@@ -431,6 +431,85 @@ fn two_devices_keep_each_other_in_step_through_the_space() {
     }
     // And nothing left to do on either side.
     let quiet = sync_once(&b, &lock_b).unwrap();
+    assert_eq!((quiet.pulled, quiet.pushed), (0, 0));
+}
+
+/// What `store` has waiting goes to a stand-in for UwUSync: the `others`
+/// pull it, and it counts as sent.
+fn via_uwusync(store: &Store, others: &[&Store]) {
+    let (mut envelopes, _) = store.pending_envelopes(1000).unwrap();
+    for (n, envelope) in envelopes.iter_mut().enumerate() {
+        envelope.seq = Some(n as u64 + 1);
+    }
+    for other in others {
+        other.apply_envelopes(&envelopes).unwrap();
+    }
+    let pushed: Vec<Pushed> = envelopes
+        .iter()
+        .map(|e| Pushed {
+            id: e.id,
+            kind: e.kind,
+            updated_at: e.updated_at,
+            seq: e.seq.unwrap(),
+        })
+        .collect();
+    store.mark_pushed(&pushed).unwrap();
+}
+
+/// A device that synced through UwUSync moves into the space.
+fn moved(fake: &Fake, store: &Store) -> Lock {
+    let signed = signed_in(fake);
+    store
+        .join_space(
+            copy(&signed.space),
+            PASSWORD.as_bytes(),
+            KdfParams::INSECURE_FOR_TESTS,
+            Joining::Moved,
+            &LockEnrolment {
+                server_url: &signed.server_url,
+                email: &signed.email,
+                protected_refresh_token: None,
+                protected_remember_token: None,
+                kdf: &signed.kdf_to_keep(),
+            },
+        )
+        .unwrap();
+    signed.lock
+}
+
+#[test]
+fn devices_that_move_from_uwusync_end_up_in_step_deletions_included() {
+    let fake = Fake::start();
+    // Two devices on one UwUSync vault. `b` was off when `a` deleted "old".
+    let a = Store::open_in_memory().unwrap();
+    a.create_vault_with(b"uwusync master", KdfParams::INSECURE_FOR_TESTS)
+        .unwrap();
+    let header = a.vault_header().unwrap().unwrap();
+    let b = Store::open_in_memory().unwrap();
+    let key = header.unlock_with(b"uwusync master", None).unwrap();
+    b.adopt_vault(&header, key.export_key()).unwrap();
+    a.save_host(draft("prox-1", "192.0.2.10")).unwrap();
+    let old = a.save_host(draft("old", "192.0.2.11")).unwrap();
+    via_uwusync(&a, &[&b]);
+    a.delete_host(old.id).unwrap();
+    via_uwusync(&a, &[]);
+    assert_eq!(names(&b), vec!["old", "prox-1"]);
+
+    // `b` moves first and brings "old" along; `a` follows with the deletion.
+    let lock_b = moved(&fake, &b);
+    sync_once(&b, &lock_b).unwrap();
+    let lock_a = moved(&fake, &a);
+    sync_once(&a, &lock_a).unwrap();
+    sync_once(&b, &lock_b).unwrap();
+    assert_eq!(names(&a), vec!["prox-1"]);
+    assert_eq!(names(&b), vec!["prox-1"]);
+
+    // A device new to the space gets the same, once.
+    let c = Store::open_in_memory().unwrap();
+    let lock_c = joined(&fake, &c);
+    sync_once(&c, &lock_c).unwrap();
+    assert_eq!(names(&c), vec!["prox-1"]);
+    let quiet = sync_once(&a, &lock_a).unwrap();
     assert_eq!((quiet.pulled, quiet.pushed), (0, 0));
 }
 
