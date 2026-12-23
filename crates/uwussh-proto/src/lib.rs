@@ -1,4 +1,4 @@
-//! Types shared by the UwUSSH client and the sync server.
+//! Types shared by the UwUSSH client and its sync record format.
 //!
 //! This crate is the single definition of what a host, an identity or a key
 //! *is*, and of what travels between a device and its server. The server
@@ -10,14 +10,12 @@
 //! wire: how records are ordered ([`clock`]) and who wins a conflict
 //! ([`merge`]).
 
-pub mod api;
 pub mod clock;
 pub mod entities;
 pub mod manifest;
 pub mod merge;
 pub mod sync;
 
-pub use api::{Admitted, NewDevice, WireVault, WireVaultParams};
 pub use clock::{Hlc, MAX_DRIFT_MS};
 pub use entities::*;
 pub use manifest::{Manifest, ManifestEntry, MAX_MANIFEST_ENTRIES};

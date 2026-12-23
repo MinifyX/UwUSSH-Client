@@ -57,9 +57,11 @@ impl SyncState {
     }
 }
 
-/// What a pairing agreed on, on its way into the database.
+/// What a UwUSync pairing agreed on. Only tests still write one: devices
+/// read what an earlier build kept, for the move to UwULock.
+#[cfg(test)]
 #[derive(Debug, Clone)]
-pub struct Enrolment {
+pub(crate) struct Enrolment {
     pub server_url: String,
     pub account_id: Uuid,
     pub device_id: Uuid,
@@ -225,7 +227,8 @@ impl Store {
     /// Remember a pairing: where the server is, who this device is there, and
     /// the two secrets, sealed by `protect` — the same operating-system seal
     /// the remembered vault key uses.
-    pub fn save_enrolment(
+    #[cfg(test)]
+    pub(crate) fn save_enrolment(
         &self,
         enrolment: &Enrolment,
         device_key: &[u8; 32],

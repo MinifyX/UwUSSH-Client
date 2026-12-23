@@ -56,8 +56,8 @@ pub use spaces::{
     SpaceDefaults, SpaceHandle, SpaceHost, SpaceHostDraft, SpaceKind, Spaces, TeamRole,
     MAX_SERVERS, MAX_TEAM_NAME, NEW_SPACE,
 };
-pub use sync::{ApplyReport, Enrolment, EnrolmentKeys, Pushed, SyncState};
-pub use team::{MemberPin, Rekey, TeamKeyRecord, TeamState};
+pub use sync::{ApplyReport, EnrolmentKeys, Pushed, SyncState};
+pub use team::TeamState;
 pub use tunnels::{TunnelDraft, TunnelRecord};
 pub use vault::{Revealed, VaultStatus};
 
