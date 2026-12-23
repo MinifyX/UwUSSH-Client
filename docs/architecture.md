@@ -494,9 +494,10 @@ with `Joining::Moved` adopts the space as any sign-in does — every record here
 re-sealed for it and waiting to be pushed — and forgets the UwUSync pairing in
 the same transaction. Nothing is read from or sent to the UwUSync server, so
 the move works with that server long gone. Each device moves on its own; what
-two devices both had meets in the merge rule like any other sync. Teams lived
-on UwUSync only: once a server no longer pairs with it, the worker removes its
-team spaces from the device.
+two devices both had meets in the merge rule like any other sync. Deletions
+UwUSync already had are pushed along too, so a device that missed one cannot
+bring the record back. Teams lived on UwUSync only: their spaces stay on the
+device, without sync.
 
 ### Two servers
 
@@ -554,9 +555,9 @@ listener per space (`Syncs` in the app's `sync.rs`).
 ### Teams
 
 Teams were vaults several accounts shared on a UwUSync server. They went with
-UwUSync: what the store still knows about team spaces (`uwussh_store::team`,
-`spaces.rs`) keeps a team's hosts readable on a device that has not moved yet,
-and the worker removes those spaces once the device moved or left UwUSync.
+UwUSync: a team space already on a device stays there, opened through the key
+chain like a second server's vault (`uwussh_store::team`, `spaces.rs`), but no
+longer syncs. It goes only with its server, when that is removed.
 
 ## The account key
 

@@ -155,8 +155,9 @@ The point where I can stop using anything else.
 - **Next: UwUSync discontinued.** Sync is UwULock only. A device still paired
   with UwUSync shows a calm note and moves with a button (a UwULock sign-in
   that takes everything on the device along, without asking UwUSync), or
-  leaves. The UwUSync transport, pairing, UwUAuth sign-in and teams are gone
-  from the client.
+  leaves. The UwUSync transport, pairing, UwUAuth sign-in and team management
+  are gone from the client; team spaces already on a device stay there,
+  without sync.
 - Still to come: a way to push everything again after the server was restored
   from a backup
 
