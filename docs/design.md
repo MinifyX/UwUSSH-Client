@@ -79,11 +79,11 @@ place that stays a terminal.
   the suite uses no company logos as icons; these only evoke the system, so
   they stay in the app.
 - **Nyu** is the package's painted Nyu (`<NyuScene>`, `<Nyu pose>`; app pose
-  `terminal`). The poses are private: release builds load them from `/nyu/`
-  (the `nyu-assets` action with the secret `NYU_TOKEN`); without them the app
-  shows no Nyu. UwUKeygen's laser pad (`NyuLaserPad`) is UwUSSH's own: the mat,
+  `terminal`). The poses are not in the package: builds load them from `/nyu/`
+  (the `nyu-assets` action fetches them from the public Nyu repo, all rights
+  reserved); a build without them fails. UwUKeygen's laser pad (`NyuLaserPad`) is UwUSSH's own: the mat,
   the dot and the paw prints, with Nyu's painted poses moving over it, never
-  squashed. It has no pose of its own yet.
+  squashed. Its own pose is `laser`.
 
 ## macOS
 

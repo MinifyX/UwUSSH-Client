@@ -71,11 +71,7 @@ for (const part of ['setup', 'keygen']) {
   if (conf.version !== version) fail(`apps/${part} says ${conf.version}, the app says ${version}.`);
 }
 
-execFileSync(
-  process.execPath,
-  [join(root, 'scripts/nyu.mjs'), ...(process.env.GITHUB_ACTIONS ? ['--warn'] : [])],
-  { stdio: 'inherit' },
-);
+execFileSync(process.execPath, [join(root, 'scripts/nyu.mjs')], { stdio: 'inherit' });
 
 const release = join(root, 'target', ...(target ? [target] : []), 'release');
 const bundles = join(release, 'bundle');
