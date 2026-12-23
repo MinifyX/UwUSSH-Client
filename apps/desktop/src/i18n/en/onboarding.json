@@ -28,8 +28,6 @@
   "Neu hier: ein Tresor für dieses Gerät. Auf Wunsch öffnet {system} ihn, ohne jedes Mal zu fragen.": "New here: a vault for this device. If you like, {system} opens it without asking every time.",
   "Sync verbinden": "Connect sync",
   "Mit UwULock verbunden": "Connected to UwULock",
-  "Mit {server} verbunden": "Connected to {server}",
-  "Schon ein UwULock-Konto oder ein UwUSync-Server? Dann gleich hier verbinden – der Tresor kommt dabei mit.": "Already have a UwULock account or a UwUSync server? Connect it right here – the vault comes along.",
   "Beides geht auch später unter Einstellungen → Tresor & Keys und → Sync.": "Both can also be done later in Settings → Vault & keys and → Sync.",
   "Hosts aus Termius, PuTTY, KiTTY oder ~/.ssh/config übernehmen – oder aus einer .uwussh-Exportdatei. Schon vorhandene Hosts werden übersprungen.": "Bring hosts over from Termius, PuTTY, KiTTY or ~/.ssh/config – or from a .uwussh export file. Hosts that are already here are skipped.",
   "Suche nach anderen Programmen…": "Looking for other programs…",
@@ -46,5 +44,6 @@
   "übersprungen": "skipped",
   "Ersteinrichtung": "First-time setup",
   "Design, Tresor und Sync, Import und KI noch einmal Schritt für Schritt. Was schon eingerichtet ist, bleibt.": "Design, vault and sync, import and AI once more, step by step. What is already set up stays.",
-  "Einrichtung erneut starten": "Run setup again"
+  "Einrichtung erneut starten": "Run setup again",
+  "Schon ein UwULock-Konto? Dann gleich hier anmelden – der Tresor kommt dabei mit.": "Already have a UwULock account? Sign in right here – the vault comes along."
 }

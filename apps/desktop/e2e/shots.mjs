@@ -316,11 +316,8 @@ function fakeTauri(config) {
     lockEmail: null,
   });
   const syncStatus = () => ({
-    paired: true,
-    serverUrl: 'https://sync.example.com',
-    tlsFingerprint: 'SHA256:9fT1eXampleFingerprintOnlyForScreenshots0000',
-    deviceId: 'dev-1',
-    pairedMs: minutes(60 * 24 * 20),
+    paired: false,
+    serverUrl: null,
     lastSyncMs: minutes(2),
     last: {
       atMs: minutes(2),
@@ -337,19 +334,15 @@ function fakeTauri(config) {
     pending: 0,
     running: false,
     vault: config.vault,
-    deviceName: 'Nyus Laptop',
-    offering: false,
     withheld: { records: 0, hostKeys: false },
-    backend: 'uwusync',
+    backend: 'uwulock',
     lock: {
-      serverUrl: null,
-      email: null,
+      serverUrl: 'https://lock.example.com',
+      email: 'nyu@example.com',
       needsSignIn: false,
-      live: false,
+      live: true,
       liveRefused: false,
-      signedInMs: null,
-      moveStartedMs: null,
-      leftBehind: false,
+      signedInMs: minutes(60 * 24 * 20),
       switchedOff: false,
     },
   });
@@ -455,32 +448,6 @@ function fakeTauri(config) {
     tunnel_statuses: () => tunnelStatuses,
     // Sync
     sync_status: syncStatus,
-    sync_devices: () => [
-      {
-        id: 'dev-1',
-        name: 'Nyus Laptop',
-        createdMs: minutes(60 * 24 * 20),
-        lastSeenMs: minutes(2),
-        revokedMs: null,
-        current: true,
-      },
-      {
-        id: 'dev-2',
-        name: 'Arbeits-PC',
-        createdMs: minutes(60 * 24 * 12),
-        lastSeenMs: minutes(45),
-        revokedMs: null,
-        current: false,
-      },
-      {
-        id: 'dev-3',
-        name: 'Altes Notebook',
-        createdMs: minutes(60 * 24 * 300),
-        lastSeenMs: minutes(60 * 24 * 90),
-        revokedMs: minutes(60 * 24 * 80),
-        current: false,
-      },
-    ],
     // Command assistant
     assist_settings: () => ({
       provider: 'ollama',

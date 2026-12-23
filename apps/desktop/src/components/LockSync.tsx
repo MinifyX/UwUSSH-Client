@@ -3,14 +3,11 @@ import { useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import {
   asSyncFailure,
-  lockLeaveUwusync,
-  lockMove,
   lockSendEmailCode,
   lockSignIn,
   lockSignOut,
   syncNow,
   type AcceptSpace,
-  type Difference,
   type LockOutcome,
   type SyncStatus,
   type TwoFactorMethod,
@@ -27,7 +24,6 @@ import {
   useAppSyncOff,
   useSpace,
 } from './SyncParts';
-import { TeamsGoNote } from './TeamParts';
 import { VaultDialog } from './VaultDialog';
 
 /** A two-step method, as the person knows it. */
@@ -46,17 +42,10 @@ function methodName(method: TwoFactorMethod): string {
   }
 }
 
-/** The records the move's check found missing or out of date, briefly. */
-function differencesText(differences: Difference[]): string {
-  const missing = differences.filter((d) => d.problem === 'missing').length;
-  const older = differences.length - missing;
-  return t('{missing} fehlen, {older} sind veraltet.', { missing, older });
-}
-
 /**
  * Signing in to UwULock: server, email and master password, then the code of
- * the second step if the account has one. `move` does the same and then the
- * move from UwUSync, which may take a moment longer.
+ * the second step if the account has one. `move` is the same for a device
+ * still on UwUSync, with words that say what happens to it.
  */
 export function LockSignInForm({
   mode,
@@ -81,7 +70,6 @@ export function LockSignInForm({
   const [mailed, setMailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [differences, setDifferences] = useState<Difference[] | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   // The account's space is another than the one this device used: asked
   // about, and once agreed to, taken on the next try.
@@ -107,12 +95,17 @@ export function LockSignInForm({
     if (!ready) return;
     setBusy(true);
     setError(null);
-    setDifferences(null);
     const twoFactor =
       methods && chosen ? { provider: chosen.provider, code: code.trim(), remember } : null;
     try {
-      const run = mode === 'move' ? lockMove : lockSignIn;
-      const outcome = await run(server.trim(), email.trim(), password, twoFactor, accept, space);
+      const outcome = await lockSignIn(
+        server.trim(),
+        email.trim(),
+        password,
+        twoFactor,
+        accept,
+        space,
+      );
       if (outcome.kind === 'space-changed') {
         setSpaceChange(outcome);
         setMethods(null);
@@ -141,7 +134,6 @@ export function LockSignInForm({
         setUnlocking(true);
         return;
       }
-      if (failure.kind === 'move-check') setDifferences(failure.differences);
       setError(failureText(failure));
       // A code is used up by trying it; the password stays for the next try.
       setCode('');
@@ -216,7 +208,7 @@ export function LockSignInForm({
       <p className="dialog-lead">
         {mode === 'move'
           ? t(
-              'UwUSSH meldet sich bei UwULock an, kopiert alles von UwUSync in dein UwULock-Konto, prüft die Kopie und wechselt erst dann. Auf UwUSync bleibt alles, wie es ist. Danach öffnet das Master-Passwort deines UwULock-Kontos den Tresor hier.',
+              'UwUSSH meldet sich bei UwULock an und nimmt alles von diesem Gerät mit in dein Konto: Hosts, Gruppen, Keys und Passwörter. Danach öffnet das Master-Passwort deines UwULock-Kontos den Tresor hier.',
             )
           : second
             ? t(
@@ -329,7 +321,6 @@ export function LockSignInForm({
       {error && (
         <p className="field-error" role="alert">
           {error}
-          {differences && differences.length > 0 && <> {differencesText(differences)}</>}
         </p>
       )}
       {appSyncOff && !error && (
@@ -388,107 +379,24 @@ export function LockSignInForm({
   );
 }
 
-/**
- * Right after the move: what was copied, and whether this device should be
- * removed from UwUSync.
- */
-export function MoveDone({
-  outcome,
-  leftBehind,
-  onDone,
-}: {
-  outcome: Extract<LockOutcome, { kind: 'moved' }>;
-  leftBehind: boolean;
-  onDone: () => void;
-}) {
+/** Right after the move: this device syncs through UwULock now. */
+export function MoveDone({ onDone }: { onDone: () => void }) {
   useLanguage();
-  const { space } = useSpace();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { report } = outcome;
-
-  const leave = async (revoke: boolean) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await lockLeaveUwusync(revoke, space);
-      onDone();
-    } catch (e) {
-      setError(failureText(asSyncFailure(e)));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="sync-kit">
       <NyuScene name="done" className="sync-scene" />
       <p className="setting-label">{t('Umgezogen ✧ UwUSSH synchronisiert jetzt über UwULock')}</p>
       <p className="dialog-lead">
         {t(
-          '{read} Einträge von UwUSync sind in deinem UwULock-Konto, geprüft: {copied} jetzt kopiert, {there} waren schon da.',
-          {
-            read: report.read,
-            copied: report.copied,
-            there: report.alreadyThere + report.newerThere,
-          },
-        )}{' '}
-        {t('Der Tresor hier öffnet ab jetzt mit dem Master-Passwort deines UwULock-Kontos.')}
+          'Alles von diesem Gerät ist auf dem Weg in dein UwULock-Konto. Der Tresor hier öffnet ab jetzt mit dem Master-Passwort deines UwULock-Kontos. Zieh deine anderen Geräte genauso um, dann sind sie wieder gleich.',
+        )}
       </p>
-      {report.unreadable > 0 && (
-        <Hint tone="warning">
-          {t(
-            '{n} Einträge auf UwUSync ließen sich mit dem Schlüssel dieses Geräts nicht öffnen und sind nicht umgezogen.',
-            { n: report.unreadable },
-          )}
-        </Hint>
-      )}
-      {leftBehind && outcome.lastDevice ? (
-        // UwUSync keeps its last device (it refuses to remove it): nothing
-        // to leave, only an account its admin can delete now.
-        <>
-          <p className="setting-description">
-            {t(
-              'Das war das letzte Gerät auf UwUSync: Wer den Server betreibt, kann das Konto dort jetzt löschen.',
-            )}
-          </p>
-          <div className="sync-actions">
-            <span className="spacer" />
-            <Button variant="primary" disabled={busy} onClick={() => void leave(false)}>
-              {t('Fertig')}
-            </Button>
-          </div>
-        </>
-      ) : leftBehind ? (
-        <>
-          <p className="setting-description">
-            {t(
-              'Auf UwUSync bleiben deine Daten unberührt. Soll dieses Gerät dort ausgetragen werden? Die anderen Geräte synchronisieren dort weiter, bis auch sie umgezogen sind.',
-            )}
-          </p>
-          {error && (
-            <p className="field-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="sync-actions">
-            <Button data-secondary disabled={busy} onClick={() => void leave(false)}>
-              {t('Eingetragen lassen')}
-            </Button>
-            <span className="spacer" />
-            <Button variant="primary" busy={busy} disabled={busy} onClick={() => void leave(true)}>
-              {t('Bei UwUSync austragen')}
-            </Button>
-          </div>
-        </>
-      ) : (
-        <div className="sync-actions">
-          <span className="spacer" />
-          <Button variant="primary" onClick={onDone}>
-            {t('Fertig')}
-          </Button>
-        </div>
-      )}
+      <div className="sync-actions">
+        <span className="spacer" />
+        <Button variant="primary" onClick={onDone}>
+          {t('Fertig')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -633,9 +541,7 @@ export function LockOverview({ status, onChanged }: { status: SyncStatus; onChan
             setLeaving(false);
             onChanged();
           }}
-        >
-          <TeamsGoNote server={space} />
-        </PasswordConfirm>
+        />
       )}
       {unlocking && (
         <VaultDialog

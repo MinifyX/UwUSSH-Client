@@ -16,6 +16,7 @@ import {
   spaceName,
 } from '../lib/spaces';
 import {
+  asSyncFailure,
   NEW_SPACE,
   spaceDiscardNew,
   spaceMakeMain,
@@ -33,8 +34,7 @@ import { teamsOnServer } from '../lib/teams';
 import { LockOverview, LockSignInForm, MoveDone } from './LockSync';
 import { Modal } from './Modal';
 import { NyuScene } from './nyu/scenes';
-import { PasswordConfirm, SpaceProvider, SyncRow, useSpace } from './SyncParts';
-import { VaultDialog } from './VaultDialog';
+import { failureText, PasswordConfirm, SpaceProvider, SyncRow, useSpace } from './SyncParts';
 
 /**
  * Settings → Sync. Syncing nowhere yet: sign in to UwULock. On UwULock: see
@@ -97,7 +97,7 @@ export function SyncSettings({ offerSecond = true }: { offerSecond?: boolean }) 
       <SpaceProvider value={{ space: NEW_SPACE, second: true, leave: null, after: null }}>
         <SpaceView
           key="new"
-          status={blankStatus(main.status)}
+          status={blankStatus()}
           refresh={refresh}
           onRegistered={() => {
             pending.current = false;
@@ -693,14 +693,12 @@ function TeamsGoNote({ server }: { server: string | undefined }) {
   return (
     <Hint tone="warning">
       {teams.length === 1
-        ? t(
-            'Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.',
-            { team: names },
-          )
-        : t(
-            'Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.',
-            { teams: names },
-          )}
+        ? t('Das Team {team} gab es nur auf UwUSync. Es verschwindet dabei von diesem Gerät.', {
+            team: names,
+          })
+        : t('Die Teams {teams} gab es nur auf UwUSync. Sie verschwinden dabei von diesem Gerät.', {
+            teams: names,
+          })}
     </Hint>
   );
 }
