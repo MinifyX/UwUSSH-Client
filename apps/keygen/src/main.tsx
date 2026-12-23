@@ -10,9 +10,9 @@ import './styles.css';
 // as in UwUSSH); the font and the language follow the shared settings.
 prepareDocument();
 
-// Nyu's painted poses are private: only release builds fill /nyu/ (the
-// nyu-assets action in CI). Without them the app simply shows no Nyu.
-void loadNyuPoses('/nyu/', { app: 'terminal' });
+// Nyu's painted poses: builds fill /nyu/ (the nyu-assets action in CI).
+// Without them the app simply shows no Nyu.
+void loadNyuPoses('/nyu/', { app: 'laser' });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,6 +1,6 @@
 # UwUSSH-Client
 
-SSH-Client (Tauri 2 + React/TS, russh/SFTP, xterm.js) mit verschlüsseltem Vault und optionalem Sync über UwULock (UwUSync ist eingestellt, nur noch der Umzug-Hinweis liest dessen alte Kopplung). Version steht aktuell bei `0.4.0-beta.8`.
+SSH-Client (Tauri 2 + React/TS, russh/SFTP, xterm.js) mit verschlüsseltem Vault und optionalem Sync über UwULock (UwUSync ist eingestellt, nur noch der Umzug-Hinweis liest dessen alte Kopplung). Version steht aktuell bei `0.4.0-beta.9`.
 
 ## Layout
 

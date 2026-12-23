@@ -101,13 +101,12 @@ jobs:
           node-version: 22
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      # Nyu's painted poses (private repo); without the secret NYU_TOKEN the app has no Nyu
-      # (scripts/nyu.mjs warns then).
-      - uses: MinifyX/UwUSuite-Design/.github/actions/nyu-assets@b9d4d24ac024437569a2ecf0d3cfccd7f7d6e9e4 # v2.9.1
+      # Nyu's painted poses from the public Nyu repo; a build without them fails.
+      - uses: MinifyX/UwUSuite-Design/.github/actions/nyu-assets@4a5cfd566c8226bb4c284d525f8b9cb2cb2d717b # v2.12.1
         with:
-          token: ${{ secrets.NYU_TOKEN }}
           path: apps/desktop/public/nyu
-      - run: node scripts/nyu.mjs --warn
+          require: true
+      - run: node scripts/nyu.mjs
 
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:
