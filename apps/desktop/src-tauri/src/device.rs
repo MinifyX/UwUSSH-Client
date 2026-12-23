@@ -37,7 +37,9 @@ pub(crate) fn unprotect(bytes: &[u8]) -> std::io::Result<Zeroizing<Vec<u8>>> {
     os::unprotect(bytes, VAULT_LABEL)
 }
 
-/// What a paired device keeps: its signing key and the account key.
+/// What a device paired with UwUSync kept: its signing key and the account
+/// key. Only read now; the tests seal some.
+#[cfg(test)]
 pub(crate) fn protect_sync(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
     os::protect(bytes, SYNC_LABEL)
 }
