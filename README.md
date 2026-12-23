@@ -48,7 +48,7 @@ can remember and more than one machine to reach them from. This is where it is
 headed; the status below says what already works today.
 
 - **Your hosts, your keys, your server.** The sync server is
-  [self-hosted](#the-sync-server) and gets only ciphertext. Host names, keys and
+  [self-hosted](#syncing-through-uwulock) and gets only ciphertext. Host names, keys and
   passwords are encrypted on your machine before they ever leave it, so the
   server can relay them without being able to read them.
 - **Keys and logins live in the vault.** Generate or import a key, add the
@@ -95,12 +95,9 @@ headed; the status below says what already works today.
 >   [how](docs/architecture.md#termius-which-has-no-export)), PuTTY and KiTTY
 >   from the registry or from a portable KiTTY's folder and `.reg` exports, and
 >   `~/.ssh/config` with its `Include`s.
-> - **Sync** through a [UwUSync server](https://github.com/MinifyX/UwUSync-Server)
->   of your own: hosts, keys and passwords end-to-end encrypted, a recovery kit
->   shown once, a new device paired by three words, and revoking one with the
->   master password. Or through your [UwULock](https://github.com/MinifyX/UwULock-Server)
->   account, in the same place as your passwords, with changes arriving live —
->   and a one-click move from UwUSync to UwULock.
+> - **Sync** through your [UwULock](https://github.com/MinifyX/UwULock-Server)
+>   account: hosts, keys and passwords end-to-end encrypted, in the same place
+>   as your passwords, with changes arriving live.
 >
 > Splits, agent login and ProxyJump come next; the [roadmap](docs/roadmap.md) has
 > the order.
@@ -132,39 +129,28 @@ goes wrong. [Auf Deutsch](docs/install.md#uwussh-installieren).
 ## Syncing through UwULock
 
 Already using [UwULock](https://github.com/MinifyX/UwULock-Server), the
-Bitwarden-compatible password manager of the UwU suite? Then UwUSSH can sync
-through it instead of a UwUSync server: **Settings → Sync → UwULock → Sign in
-with UwULock**, with the server's address, your email and master password, and
+Bitwarden-compatible password manager of the UwU suite? Then UwUSSH syncs
+through it: **Settings → Sync → Sign in with UwULock**, with the server's address, your email and master password, and
 the two-step code if your account has one. Every device signs in the same way.
 Your hosts live in their own space of your account, encrypted with a key only
 your devices have (the server holds it wrapped under your account's keys), and
 the server tells UwUSSH at once when another device changed something. From
 then on, your UwULock master password also opens the vault in UwUSSH.
 
-On UwUSync already? **Settings → Sync → Move to UwULock** copies everything to
-your UwULock account, checks the copy, and only then switches the device —
-UwUSync keeps its data untouched, and the move can simply be run again if it
-stopped halfway. Afterwards UwUSSH offers to remove the device from UwUSync;
-once the last device moved, the UwUSync account can go. How it works:
+UwUSync, the sync server UwUSSH used before, is discontinued. A device that
+still has a UwUSync connection says so under **Settings → Sync** and moves to
+UwULock with one button: it signs in, and everything on that device goes into
+your UwULock account. Nothing is read from the UwUSync server, so this works
+even when it is gone; move each device the same way. How it works:
 [architecture](docs/architecture.md#through-uwulock).
 
 If the admin of your UwULock Server switches app sync off, UwUSSH says so
 under Settings → Sync and keeps your changes on this device until it is on
-again; signing in and the move wait for it too.
+again; signing in waits for it too.
 
-## The sync server
+## Without a server
 
-The server is a separate repo, [UwUSync-Server](https://github.com/MinifyX/UwUSync-Server):
-one Rust binary, one Docker image, one SQLite file, its own TLS certificate
-whose fingerprint each device pins like an SSH host key. It installs with one
-command and prints a setup code; paste that into **Settings → Sync → Connect a
-server**, and UwUSSH shows the recovery kit once. Another device joins with
-the code **Add a device** shows — three words over SPAKE2, the master password
-typed on each device and never sent.
-
-The server only ever holds ciphertext, and without the account key from the
-recovery kit even its copy of the wrapped vault key is worth nothing. And if
-you'd rather not run a server at all, "local only" is a first-class choice,
+If you'd rather not run a server at all, "local only" is a first-class choice,
 not a downgrade.
 
 ## Project layout
@@ -215,7 +201,7 @@ Checks:
 ```bash
 pnpm typecheck && pnpm lint
 cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
-node apps/desktop/e2e/run.mjs     # end to end, Windows (phase E needs ../UwUSync-Server built)
+node apps/desktop/e2e/run.mjs     # end to end, Windows
 ```
 
 The installer, with the app packed inside:

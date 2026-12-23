@@ -1,5 +1,7 @@
 # UwUSSH — Konzept
 
+> Stand Dezember 2026: UwUSync ist eingestellt, UwUSSH synchronisiert nur noch über UwULock. Die Teile zum UwUSync-Server unten sind Geschichte.
+
 > SSH-Client mit Termius-Ruhe, PuTTY-Tiefe und einem Sync-Server, der dir gehört.
 
 |                 |                                                                             |

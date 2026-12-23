@@ -152,6 +152,11 @@ The point where I can stop using anything else.
 - **0.2.1**: the UwULock sync reads with limits, checks every entry it moved,
   trusts the system's certificate authorities, and tells a server with app
   sync switched off apart from a broken one.
+- **Next: UwUSync discontinued.** Sync is UwULock only. A device still paired
+  with UwUSync shows a calm note and moves with a button (a UwULock sign-in
+  that takes everything on the device along, without asking UwUSync), or
+  leaves. The UwUSync transport, pairing, UwUAuth sign-in and teams are gone
+  from the client.
 - Still to come: a way to push everything again after the server was restored
   from a backup
 
@@ -267,7 +272,8 @@ Where the distance to the commercial clients actually opens up.
 ## M6 · Mobile and teams
 
 - Android and iOS, since Tauri 2 does mobile and `russh` runs there
-- ~~Shared vaults~~ — done as **teams** on UwUSync: a team is a vault of its
+- Shared vaults: the **teams** on UwUSync went with it (see below); teams on
+  UwULock would start over. What they were — a team is a vault of its
   own with owners, admins, editors and readers, joined by invite code and a
   compared fingerprint, re-keyed when somebody leaves (see "Teams" in
   `docs/architecture.md`). Roles are per team, not per host; per-host ACLs

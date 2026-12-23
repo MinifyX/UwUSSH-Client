@@ -1057,7 +1057,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn an_address_is_read_the_way_people_type_it() {
         for (typed, base) in [

@@ -198,7 +198,7 @@ fill in the placeholders. Remove it after the review.
 > added with "Ordner wählen…"). Tunnels → "+" creates a local port forward.
 >
 > Network: it connects to the servers the user adds (SSH), optionally to a
-> sync server the user runs themselves (UwUSync or UwULock, end-to-end
+> sync server the user runs themselves (UwULock, end-to-end
 > encrypted) and, only if the user sets one up with their own API key, to an
 > AI provider for the command assistant. It uses the network-server
 > entitlement for local port forwarding: a tunnel listens on a local port
@@ -344,8 +344,8 @@ TestFlight or a locally signed build:
 
 - the window comes up, the host list loads, Console shows no sandbox
   violations at start (`log stream --predicate 'sender == "Sandbox"'`);
-- connect by password and by vault key; accept a host key; sync with a UwUSync
-  or UwULock server; the AI assistant with Ollama on the same Mac;
+- connect by password and by vault key; accept a host key; sync with a UwULock
+  server; the AI assistant with Ollama on the same Mac;
 - grant `~/.ssh`, import `~/.ssh/config`, connect with a host that names
   `~/.ssh/id_ed25519`; quit, start again: still connects (bookmarks.json in
   the container has an entry);

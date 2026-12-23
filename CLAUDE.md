@@ -1,6 +1,6 @@
 # UwUSSH-Client
 
-SSH-Client (Tauri 2 + React/TS, russh/SFTP, xterm.js) mit verschlüsseltem Vault und optionalem Sync zum UwUSync-Server. Version steht aktuell bei `0.4.0-beta.8`.
+SSH-Client (Tauri 2 + React/TS, russh/SFTP, xterm.js) mit verschlüsseltem Vault und optionalem Sync über UwULock (UwUSync ist eingestellt, nur noch der Umzug-Hinweis liest dessen alte Kopplung). Version steht aktuell bei `0.4.0-beta.8`.
 
 ## Layout
 
@@ -14,7 +14,7 @@ SSH-Client (Tauri 2 + React/TS, russh/SFTP, xterm.js) mit verschlüsseltem Vault
 - Gezielt: `cargo test -p uwussh-<crate> [filter]`, `pnpm --filter @uwussh/desktop test|typecheck`
 - `pnpm lint` = prettier + `node scripts/check-i18n.mjs`; i18n-Check nach jeder neuen `t()`/`N_()`-Zeichenkette ausführen (EN-Katalog `apps/desktop/src/i18n/en/*.json` muss sie haben)
 - CI (`ci.yml`) zusätzlich: `pnpm -r build` und MAS-Clippy `cargo clippy -p uwussh-desktop --no-default-features --features mas --all-targets --locked -- -D warnings`
-- E2E `node apps/desktop/e2e/run.mjs [--only=e]`: nur Windows (WebView2/CDP), Phase E braucht `../UwUSync-Server` als gebautes Binary
+- E2E `node apps/desktop/e2e/run.mjs`: nur Windows (WebView2/CDP)
 - Tauri-Crates (`apps/*/src-tauri`) auf dem Linux-Host nicht baubar, siehe ~/Projects/CLAUDE.md
 
 ## Fallen

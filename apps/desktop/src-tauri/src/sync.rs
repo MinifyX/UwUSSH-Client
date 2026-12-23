@@ -435,13 +435,11 @@ pub(crate) fn pass(app: &AppHandle, store: &Arc<Store>, sync: &Sync) -> SyncResu
             error: None,
         },
         // The connection stays: its tokens are only the server's to end.
-        Err(failure) => {
-            LastPass {
-                at_ms: now_ms(),
-                report: None,
-                error: Some(describe(failure)),
-            }
-        }
+        Err(failure) => LastPass {
+            at_ms: now_ms(),
+            report: None,
+            error: Some(describe(failure)),
+        },
     };
     *sync.last.lock() = Some(last);
     if let Ok(report) = &outcome {
