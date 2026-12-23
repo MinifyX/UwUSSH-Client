@@ -148,12 +148,28 @@ type KeyFactsProps = { observed: ObservedHostKey };
 function KeyFacts({ observed }: KeyFactsProps) {
   useLanguage();
   return (
-    <Fingerprint
-      value={observed.fingerprint}
-      art={observed.randomart.split('\n')}
-      caption={observed.algorithm}
-    />
+    <dl className="key-compare">
+      <dt>{t('Typ')}</dt>
+      <dd>
+        <code>{observed.algorithm}</code>
+      </dd>
+      <dt>{t('Fingerprint')} (SHA256)</dt>
+      <dd>
+        <Fingerprint
+          value={sha256Body(observed.fingerprint)}
+          art={observed.randomart.split('\n')}
+        />
+      </dd>
+    </dl>
   );
+}
+
+/**
+ * The package groups the value in fours and drops ':', which would turn "SHA256:" into "SHA2 56…";
+ * the label names the hash instead. shortcut: until @uwusuite/design keeps such a prefix itself.
+ */
+function sha256Body(fingerprint: string): string {
+  return fingerprint.replace(/^SHA256:/, '');
 }
 
 type TrustProps = {
@@ -265,18 +281,24 @@ export function HostKeyChanged({
         <strong>{t('Die Verbindung wurde abgebrochen. Es wurde nichts gesendet.')}</strong>
       </p>
 
+      {/* No state="changed": the dialog already says so, its alert would be read twice. */}
       <dl className="key-compare">
-        <dt>{t('Bisher vertraut')}</dt>
+        <dt>{t('Bisher vertraut')} (SHA256)</dt>
         <dd>
-          <code className="fingerprint">{trustedFingerprint}</code>
+          <Fingerprint value={sha256Body(trustedFingerprint)} art={[]} />
+        </dd>
+        <dt>{t('Jetzt präsentiert')} (SHA256)</dt>
+        <dd>
+          <Fingerprint
+            value={sha256Body(observed.fingerprint)}
+            art={observed.randomart.split('\n')}
+          />
+        </dd>
+        <dt>{t('Typ')}</dt>
+        <dd>
+          <code>{observed.algorithm}</code>
         </dd>
       </dl>
-      <Fingerprint
-        value={observed.fingerprint}
-        art={observed.randomart.split('\n')}
-        caption={t('Jetzt präsentiert')}
-        state="changed"
-      />
 
       <p className="field-hint">
         {t(

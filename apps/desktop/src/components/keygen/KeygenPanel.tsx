@@ -420,9 +420,9 @@ export function KeygenPanel({ comment = '', onStore, storeLabel, onStored, onSte
       </div>
 
       <Fingerprint
-        value={info.fingerprintSha256}
+        value={info.fingerprintSha256.replace(/^SHA256:/, '')}
         art={info.randomart.split('\n')}
-        caption="SHA-256"
+        caption="SHA256"
         className="selectable"
       />
       <p className="field-hint selectable">

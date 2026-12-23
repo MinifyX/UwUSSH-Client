@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from 'react';
 import { t, useLanguage } from '../../lib/i18n';
-import { Nyu, type NyuPose } from '@uwusuite/design';
+import type { NyuPose } from '@uwusuite/design';
 import { NYU } from '@uwusuite/design/nyu-svg';
 import './nyu-laser.css';
 
@@ -163,13 +163,7 @@ type Sim = {
   hopDuration: number;
   hopHeight: number;
   lift: number;
-  squash: number;
-  squashV: number;
-  tilt: number;
   wiggle: number;
-  lookX: number;
-  lookY: number;
-  dilate: number;
   /** Distance and direction from her face to the laser. */
   dist: number;
   ux: number;
@@ -221,13 +215,7 @@ function createSim(): Sim {
     hopDuration: 1,
     hopHeight: 0,
     lift: 0,
-    squash: 1,
-    squashV: 0,
-    tilt: 0,
     wiggle: 0,
-    lookX: 0,
-    lookY: 0,
-    dilate: 1,
     dist: 100,
     ux: 1,
     uy: 0,
@@ -442,6 +430,7 @@ export function NyuLaserPad({
 
   const simRef = useRef<Sim | null>(null);
   simRef.current ??= createSim();
+  const [painted, setPainted] = useState(false);
   const [pose, setPose] = useState<Pose>(() => (active ? 'idle' : progress >= 1 ? 'done' : 'calm'));
 
   // The loop and the listeners live for the whole mount and read props through refs.
@@ -663,7 +652,6 @@ export function NyuLaserPad({
     };
 
     const land = (now: number) => {
-      sim.squashV -= 1.2;
       if (sim.phase !== 'pounce') return;
       if (sim.dist < REACH + CATCH_RADIUS) {
         catchIt(now);
@@ -757,18 +745,9 @@ export function NyuLaserPad({
         sim.vx = sim.vy = 0;
         sim.hopping = false;
         sim.lift = 0;
-        sim.squash = 1;
-        sim.squashV = 0;
-        sim.tilt = 0;
         sim.wiggle = 0;
       } else {
         if (inside) think(now);
-
-        let squashTarget = 1;
-        if (sim.phase === 'crouch') squashTarget = 0.8;
-        else if (sim.phase === 'pounce' && sim.hopping) {
-          squashTarget = (now - sim.hopStart) / sim.hopDuration < 0.5 ? 1.12 : 0.97;
-        }
 
         // Springs, in small steps so a stiff pounce stays stable at low frame rates.
         const steps = Math.ceil(dt * 120);
@@ -778,8 +757,6 @@ export function NyuLaserPad({
           sim.vy += (sim.stiffness * (sim.ty - sim.y) - sim.damping * sim.vy) * h;
           sim.x += sim.vx * h;
           sim.y += sim.vy * h;
-          sim.squashV += (240 * (squashTarget - sim.squash) - 16 * sim.squashV) * h;
-          sim.squash += sim.squashV * h;
         }
 
         let lift = 0;
@@ -801,16 +778,6 @@ export function NyuLaserPad({
         }
         sim.lift = lift;
 
-        let tiltTarget = 0;
-        if (inside && (sim.phase === 'watch' || sim.phase === 'crouch')) {
-          tiltTarget = clamp((sim.laserX - sim.x) * 0.06, -11, 11);
-        } else if (sim.phase === 'pounce') {
-          tiltTarget = clamp(sim.vx * 0.025, -14, 14);
-        } else if (sim.pose === 'wonder') {
-          tiltTarget = -9;
-        }
-        sim.tilt += (tiltTarget - sim.tilt) * (1 - Math.exp(-dt / 0.1));
-
         const crouching = now - sim.phaseAt;
         sim.wiggle =
           sim.phase === 'crouch' && crouching > 180
@@ -818,14 +785,6 @@ export function NyuLaserPad({
             : 0;
       }
       measure();
-
-      const tracking = inside || sim.phase === 'pounce';
-      const near = clamp(sim.dist / 50, 0, 1);
-      const follow = 1 - Math.exp(-dt / 0.05);
-      sim.lookX += ((tracking ? sim.ux * 10 * near : 0) - sim.lookX) * follow;
-      sim.lookY += ((tracking ? sim.uy * 7 * near : 0) - sim.lookY) * follow;
-      const hunting = !reduced && (sim.phase === 'crouch' || sim.phase === 'pounce');
-      sim.dilate += ((hunting ? 1.3 : 1) - sim.dilate) * (1 - Math.exp(-dt / 0.12));
 
       const trailTarget = !reduced && inside ? clamp((sim.speed - 120) / 700, 0, 1) : 0;
       sim.trailLevel += (trailTarget - sim.trailLevel) * (1 - Math.exp(-dt / 0.06));
@@ -856,7 +815,6 @@ export function NyuLaserPad({
       );
     };
 
-    /** Nyu-space point for a mat point, undoing her position, lift and tilt. */
     const draw = () => {
       catRef.current?.setAttribute(
         'transform',
@@ -907,12 +865,7 @@ export function NyuLaserPad({
         sim.trailLevel > 0.01 ||
         Math.abs(sim.tx - sim.x) > 0.2 ||
         Math.abs(sim.ty - sim.y) > 0.2 ||
-        Math.abs(sim.vx) + Math.abs(sim.vy) > 0.5 ||
-        Math.abs(sim.squash - 1) > 0.003 ||
-        Math.abs(sim.squashV) > 0.01 ||
-        Math.abs(sim.tilt - (sim.pose === 'wonder' ? -9 : 0)) > 0.05 ||
-        Math.abs(sim.lookX) + Math.abs(sim.lookY) > 0.05 ||
-        Math.abs(sim.dilate - 1) > 0.005;
+        Math.abs(sim.vx) + Math.abs(sim.vy) > 0.5;
       sim.frame = busy ? requestAnimationFrame(tick) : 0;
     };
 
@@ -1147,12 +1100,22 @@ export function NyuLaserPad({
         >
           <PawPrints progress={progress} />
           <g ref={catRef} transform={`translate(${HOME.x} ${HOME.y})`}>
-            <ellipse ref={shadowRef} rx="54" ry="6" fill={NYU.ink} opacity="0.14" />
+            {painted && <ellipse ref={shadowRef} rx="54" ry="6" fill={NYU.ink} opacity="0.14" />}
             <g ref={liftRef}>
-              <foreignObject x={-NYU_H / 2} y={-NYU_H} width={NYU_H} height={NYU_H}>
-                <Nyu pose={POSES[pose]} className="nyu-laser-nyu" />
-              </foreignObject>
-              {pose === 'wonder' && (
+              {/* An SVG image, not <Nyu> in a foreignObject: WebKit misplaces HTML in transformed
+                  foreignObjects. Same files loadNyuPoses('/nyu/') registers; a build without them
+                  shows no picture, so then nothing of her (shadow, bubbles, hearts) shows either. */}
+              <image
+                href={`/nyu/${POSES[pose]}@2x.webp`}
+                x={-NYU_H / 2}
+                y={-NYU_H}
+                width={NYU_H}
+                height={NYU_H}
+                preserveAspectRatio="xMidYMax meet"
+                onLoad={() => setPainted(true)}
+                onError={() => setPainted(false)}
+              />
+              {painted && pose === 'wonder' && (
                 <g transform="translate(50 -100)">
                   <g className="nyu-laser-bubble">
                     <Sticker edge={11}>
@@ -1167,7 +1130,7 @@ export function NyuLaserPad({
                   </g>
                 </g>
               )}
-              {pose === 'sleep' && (
+              {painted && pose === 'sleep' && (
                 <g transform="translate(42 -92)">
                   <g className="nyu-laser-z">
                     <Sticker edge={9}>
@@ -1191,7 +1154,7 @@ export function NyuLaserPad({
                   </g>
                 </g>
               )}
-              {pose === 'done' && (
+              {painted && pose === 'done' && (
                 <Sticker edge={10}>
                   <g className="nyu-laser-twinkle">
                     <Star x={-78} y={-74} r={9} />
@@ -1203,7 +1166,7 @@ export function NyuLaserPad({
               )}
             </g>
           </g>
-          <g>
+          <g display={painted ? undefined : 'none'}>
             {BURST.map(({ item }, i) => (
               <g
                 key={i}

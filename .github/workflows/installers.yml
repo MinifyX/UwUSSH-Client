@@ -5,8 +5,9 @@ name: Installers
 # for x64 and ARM, the universal macOS disk image, and .deb, .rpm and portable
 # folder for Linux x64 and arm64. `pnpm release` takes the run for the commit
 # it releases, once all of it finished green. All unsigned: nothing here holds
-# the update signing key or any other secret. The files the updater runs are
-# signed by `pnpm release`, next to the key, after it downloads them from here.
+# the update signing key; the only secret is NYU_TOKEN, read-only on the Nyu
+# repo, for Nyu's poses. The files the updater runs are signed by
+# `pnpm release`, next to the key, after it downloads them from here.
 #
 # On main, not on the tag: a tag's run can only read main's caches, so a
 # tag-only workflow compiled every dependency from scratch for every release.
@@ -153,13 +154,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Nyu's painted poses (private repo); without the secret NYU_TOKEN the app has no Nyu.
-      - uses: MinifyX/UwUSuite-Design/.github/actions/nyu-assets@v2.9.1
+      # Nyu's painted poses (private repo); without the secret NYU_TOKEN the app has no Nyu
+      # (scripts/nyu.mjs warns then).
+      - uses: MinifyX/UwUSuite-Design/.github/actions/nyu-assets@b9d4d24ac024437569a2ecf0d3cfccd7f7d6e9e4 # v2.9.1
         with:
           token: ${{ secrets.NYU_TOKEN }}
           path: apps/desktop/public/nyu
-      - run: for app in keygen setup; do mkdir -p apps/$app/public && cp -r apps/desktop/public/nyu apps/$app/public/; done
-        shell: bash
 
       - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
         with:

@@ -96,6 +96,7 @@
   "Beim nächsten Mal verbindet UwUSSH ohne zu fragen, und tippt es für sudo.": "Next time UwUSSH connects without asking, and types it for sudo.",
   "Wird nur für diese Verbindung verwendet.": "Only used for this connection.",
   "Fingerprint": "Fingerprint",
+  "Typ": "Type",
   "Unbekannter Host-Key": "Unknown host key",
   "Vertrauen und verbinden": "Trust and connect",
   "Erste Verbindung zu {address}. Bisher wurde nichts gesendet — auch kein Passwort.": "First connection to {address}. Nothing has been sent yet — not even a password.",
