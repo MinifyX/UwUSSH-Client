@@ -345,6 +345,7 @@ function fakeTauri(config) {
       signedInMs: minutes(60 * 24 * 20),
       switchedOff: false,
     },
+    ...config.sync,
   });
 
   // What connecting to a host does, by host id: 'ok' (default), 'hang',
@@ -448,6 +449,21 @@ function fakeTauri(config) {
     tunnel_statuses: () => tunnelStatuses,
     // Sync
     sync_status: syncStatus,
+    spaces_status: () => ({
+      spaces: [
+        {
+          id: 'main',
+          main: true,
+          kind: 'server',
+          label: '',
+          locked: false,
+          readOnly: false,
+          status: syncStatus(),
+        },
+      ],
+      defaults: { private: 'main', business: 'main' },
+      canAdd: false,
+    }),
     // Command assistant
     assist_settings: () => ({
       provider: 'ollama',
@@ -829,6 +845,24 @@ const DESKTOP = [
       await page.getByRole('button', { name: 'nas bearbeiten' }).click();
       await dialog(page, 'nas bearbeiten').waitFor();
       await shot('hostform-edit');
+    },
+  },
+  {
+    // A device still paired with UwUSync, which is discontinued.
+    name: 'uwusync-ended',
+    fake: {
+      sync: { paired: true, serverUrl: 'https://sync.example.com', backend: 'uwusync', last: null },
+    },
+    run: async (page, shot) => {
+      await ready(page);
+      await hostsLoaded(page);
+      await page.getByText('UwUSync gibt es nicht mehr: Zieh zu UwULock um.').waitFor();
+      await shot('home-uwusync-ended');
+      await openSettings(page);
+      const nav = page.getByRole('navigation', { name: 'Bereiche' });
+      await nav.getByRole('button', { name: 'Sync', exact: true }).click();
+      await page.getByRole('button', { name: 'Umziehen…' }).waitFor();
+      await shot('settings-sync-uwusync-ended');
     },
   },
   {
