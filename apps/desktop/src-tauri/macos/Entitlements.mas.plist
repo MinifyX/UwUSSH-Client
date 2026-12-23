@@ -7,7 +7,7 @@
 
   - app-sandbox: required for the store.
   - network.client: what the app is for — SSH and SFTP connections to the
-    person's servers, the sync with their own UwUSync or UwULock server, the
+    person's servers, the sync with their own UwULock server, the
     AI command assistant's provider when they set one up (also Ollama on
     their own machine or network).
   - network.server: local port forwarding (Tunnels, `-L`) listens on a port of

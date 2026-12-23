@@ -16,7 +16,7 @@
 //! master password and the keys above the space key are never kept.
 
 use crate::device::never_opens;
-use crate::sync::{parse_uuid, Carry};
+use crate::sync::parse_uuid;
 use crate::vault::{store_header, truncate_wal};
 use crate::{now_ms, Result, Store, StoreError};
 use rusqlite::{params, OptionalExtension, Transaction};
@@ -38,8 +38,6 @@ pub struct LockState {
     /// A refresh token is kept: syncing needs no master password.
     pub signed_in: bool,
     pub signed_in_ms: Option<u64>,
-    /// A move from UwUSync began and has not finished.
-    pub move_started_ms: Option<u64>,
 }
 
 /// A space this device takes as its vault.
@@ -90,8 +88,9 @@ fn account_email(email: &str) -> String {
 pub enum Joining {
     /// A device signing in: what it has is new to the account.
     SignIn,
-    /// The move from UwUSync copied everything to the space already, and
-    /// this device leaves its UwUSync pairing behind in the same step.
+    /// A device that synced through UwUSync, which is discontinued: what it
+    /// has goes to the account as on a sign-in, and its UwUSync pairing is
+    /// forgotten in the same step.
     Moved,
 }
 
@@ -100,13 +99,12 @@ impl Store {
         let conn = self.conn.lock();
         Ok(conn.query_row(
             "SELECT active, server_url, email, space_id,
-                    protected_refresh_token IS NOT NULL, signed_in_ms, move_started_ms
+                    protected_refresh_token IS NOT NULL, signed_in_ms
                FROM lock_state WHERE id = 1",
             [],
             |row| {
                 let space: Option<String> = row.get(3)?;
                 let signed_in_ms: Option<i64> = row.get(5)?;
-                let move_started_ms: Option<i64> = row.get(6)?;
                 Ok(LockState {
                     active: row.get(0)?,
                     server_url: row.get(1)?,
@@ -114,7 +112,6 @@ impl Store {
                     space_id: space.and_then(|id| Uuid::parse_str(&id).ok()),
                     signed_in: row.get(4)?,
                     signed_in_ms: signed_in_ms.map(|ms| ms as u64),
-                    move_started_ms: move_started_ms.map(|ms| ms as u64),
                 })
             },
         )?)
@@ -255,11 +252,7 @@ impl Store {
             return Ok(());
         }
 
-        let carry = match joining {
-            Joining::SignIn => Carry::Push,
-            Joining::Moved => Carry::Moved,
-        };
-        self.adopt(&header, key, carry, remember)?;
+        self.adopt(&header, key, remember)?;
         tracing::info!(space = %space.id, ?joining, "this device syncs through UwULock");
         Ok(())
     }
@@ -433,29 +426,6 @@ impl Store {
         conn.execute("DELETE FROM manifest_violations", [])?;
         truncate_wal(&conn);
         tracing::info!("this device no longer syncs through UwULock");
-        Ok(())
-    }
-
-    /// A move from UwUSync began, to this server and account: shown as one to
-    /// carry on with until it finishes.
-    pub fn note_move_started(&self, server_url: &str, email: &str) -> Result<()> {
-        self.conn.lock().execute(
-            "UPDATE lock_state
-                SET move_started_ms = coalesce(move_started_ms, ?1),
-                    server_url = ?2, email = ?3
-              WHERE id = 1 AND active = 0",
-            params![now_ms() as i64, server_url, email],
-        )?;
-        Ok(())
-    }
-
-    /// Give up on a move that has not finished. UwUSync stays the backend, as
-    /// it was all along.
-    pub fn forget_move(&self) -> Result<()> {
-        self.conn.lock().execute(
-            "UPDATE lock_state SET move_started_ms = NULL WHERE id = 1",
-            [],
-        )?;
         Ok(())
     }
 
@@ -682,7 +652,7 @@ mod tests {
     }
 
     #[test]
-    fn a_move_leaves_uwusync_and_marks_nothing_new() {
+    fn a_move_leaves_uwusync_and_brings_everything_along() {
         let store = Store::open_in_memory().unwrap();
         store
             .create_vault_with(PASSWORD, KdfParams::INSECURE_FOR_TESTS)
@@ -698,11 +668,6 @@ mod tests {
             )
             .unwrap();
         store
-            .note_move_started("https://lock.example.com", "nyu@example.com")
-            .unwrap();
-        assert!(store.lock_state().unwrap().move_started_ms.is_some());
-
-        store
             .join_space(
                 space(),
                 PASSWORD,
@@ -712,12 +677,12 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(dirty(&store), 0);
+        // UwUSync is gone: nothing is on the space yet, so all of it waits.
+        assert_eq!(dirty(&store), 1);
         let sync = store.sync_state().unwrap();
         assert!(!sync.paired());
         assert_eq!(sync.cursor, 0);
-        let lock = store.lock_state().unwrap();
-        assert!(lock.active && lock.move_started_ms.is_none());
+        assert!(store.lock_state().unwrap().active);
     }
 
     #[test]

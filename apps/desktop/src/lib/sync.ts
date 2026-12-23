@@ -1,12 +1,9 @@
 /**
- * Settings → Sync, the page's side: connecting a UwUSync server, pairing
- * devices, the device list — or signing in to UwULock instead, and the move
- * from one to the other.
+ * Settings → Sync, the page's side: signing in to UwULock, and moving a device
+ * that still has the discontinued UwUSync over to it.
  *
  * Every secret the page types — the master password, the codes — goes
- * straight into one command and is not kept. What comes back holds no secret
- * except the recovery code: right after the account was made, and when asked
- * for again with the master password.
+ * straight into one command and is not kept. What comes back holds no secret.
  */
 
 import { invoke } from '@tauri-apps/api/core';
@@ -29,24 +26,21 @@ export type SyncReport = {
 export type Withheld = { records: number; hostKeys: boolean };
 
 export type SyncStatus = {
+  /** Still paired with UwUSync, which is discontinued: the move is offered. */
   paired: boolean;
+  /** The UwUSync server, to name it. */
   serverUrl: string | null;
-  tlsFingerprint: string | null;
-  deviceId: string | null;
-  pairedMs: number | null;
   lastSyncMs: number | null;
   last: { atMs: number; report: SyncReport | null; error: string | null } | null;
   pending: number;
   running: boolean;
   vault: VaultStatus;
-  deviceName: string;
-  offering: boolean;
   withheld: Withheld;
   backend: Backend;
   lock: LockStatus;
 };
 
-/** Where this device syncs, if anywhere. */
+/** Where this device syncs, if anywhere; `uwusync` only until it moves. */
 export type Backend = 'none' | 'uwusync' | 'uwulock';
 
 export type LockStatus = {
@@ -58,10 +52,6 @@ export type LockStatus = {
   live: boolean;
   liveRefused: boolean;
   signedInMs: number | null;
-  /** A move from UwUSync began and did not finish. */
-  moveStartedMs: number | null;
-  /** Moved, and this device may still be removed from UwUSync. */
-  leftBehind: boolean;
   /** The server has app sync switched off: syncing waits, the session stays. */
   switchedOff: boolean;
 };
@@ -77,19 +67,10 @@ export type TwoFactorMethod = {
 
 export type TwoFactorInput = { provider: number; code: string; remember: boolean };
 
-export type MoveReport = {
-  read: number;
-  copied: number;
-  alreadyThere: number;
-  newerThere: number;
-  unreadable: number;
-};
-
-export type Difference = { id: string; kind: string; problem: 'missing' | 'older' };
-
 export type LockOutcome =
   | { kind: 'signed-in'; madeSpace: boolean }
-  | { kind: 'moved'; report: MoveReport; lastDevice: boolean }
+  /** Was on UwUSync: now on UwULock, with everything this device had. */
+  | { kind: 'moved' }
   | { kind: 'two-factor'; methods: TwoFactorMethod[]; message: string | null }
   /** Not the space this device used on the account; `now` null: there is none. */
   | { kind: 'space-changed'; was: string; now: string | null };
@@ -100,11 +81,8 @@ export type AcceptSpace = { id: string | null };
 export type SyncFailure =
   | { kind: 'vault-locked' }
   | { kind: 'password-wrong' }
-  | { kind: 'bad-code' }
   | { kind: 'unreachable'; message: string }
   | { kind: 'refused'; message: string }
-  | { kind: 'pairing-failed'; message: string }
-  | { kind: 'sso-failed'; message: string }
   | { kind: 'sign-in' }
   | { kind: 'switched-off' }
   | { kind: 'login-refused'; message: string }
@@ -112,7 +90,6 @@ export type SyncFailure =
   | { kind: 'no-key-pair' }
   | { kind: 'weaker-kdf'; message: string }
   | { kind: 'space-left' }
-  | { kind: 'move-check'; differences: Difference[] }
   | { kind: 'error'; message: string };
 
 export function asSyncFailure(error: unknown): SyncFailure {
@@ -121,29 +98,6 @@ export function asSyncFailure(error: unknown): SyncFailure {
   }
   return { kind: 'error', message: String(error) };
 }
-
-export type Connected = {
-  recoveryCode: string;
-  serverUrl: string;
-  tlsFingerprint: string | null;
-};
-
-export type Offer = {
-  spoken: string;
-  pasteable: string;
-  serverUrl: string;
-  tlsFingerprint: string | null;
-  expiresMs: number;
-};
-
-export type Device = {
-  id: string;
-  name: string;
-  createdMs: number;
-  lastSeenMs: number | null;
-  revokedMs: number | null;
-  current: boolean;
-};
 
 /**
  * One store of its own on this device: a server it syncs with, or a team on
@@ -196,62 +150,18 @@ export const spaceRemove = (space: string, password: string, keep: boolean) =>
 /** Throw away the second server that was being set up. */
 export const spaceDiscardNew = () => invoke<void>('space_discard_new');
 
-export const syncConnect = (code: string, password: string, name: string, space?: SpaceRef) =>
-  invoke<Connected>('sync_connect', { code, password, name, space });
-
-export const syncJoin = (
-  code: string,
-  password: string,
-  name: string,
-  serverUrl: string | null,
-  fingerprint: string | null,
-  space?: SpaceRef,
-) => invoke<void>('sync_join', { code, password, name, serverUrl, fingerprint, space });
-
-/** Who signed in with UwUAuth, and whether they already have an account on the server. */
-export type SsoSignedIn = {
-  hasAccount: boolean;
-  needsAccountKey: boolean;
-  displayName: string | null;
-  userName: string | null;
-  serverUrl: string;
-};
-
-/** Sign in with UwUAuth in the browser: a setup code or the server's address. */
-export const syncSsoSignIn = (server: string) =>
-  invoke<SsoSignedIn>('sync_sso_sign_in', { server });
-export const syncSsoCancel = () => invoke<void>('sync_sso_cancel');
-/** After signing in: a new account, with this device as its first. */
-export const syncSsoCreate = (password: string, name: string, space?: SpaceRef) =>
-  invoke<Connected>('sync_sso_create', { password, name, space });
-/** After signing in: join the account, with its master password and recovery code. */
-export const syncSsoJoin = (
-  password: string,
-  recoveryCode: string | null,
-  name: string,
-  space?: SpaceRef,
-) => invoke<void>('sync_sso_join', { password, recoveryCode, name, space });
-
-export const syncOffer = (password: string, space?: SpaceRef) =>
-  invoke<Offer>('sync_offer', { password, space });
-export const syncWaitForDevice = (space?: SpaceRef) =>
-  invoke<{ name: string }>('sync_wait_for_device', { space });
-export const syncCancelOffer = (space?: SpaceRef) => invoke<void>('sync_cancel_offer', { space });
-export const syncDevices = (space?: SpaceRef) => invoke<Device[]>('sync_devices', { space });
-export const syncRevoke = (deviceId: string, password: string, space?: SpaceRef) =>
-  invoke<void>('sync_revoke', { deviceId, password, space });
 export const syncNow = (space?: SpaceRef) => invoke<void>('sync_now', { space });
 /** A pass now, waited for. False when this device doesn't sync. */
 export const syncPassNow = (space?: SpaceRef) => invoke<boolean>('sync_pass_now', { space });
+/** Stop syncing through UwUSync without moving; everything stays here. */
 export const syncDisconnect = (password: string, space?: SpaceRef) =>
   invoke<void>('sync_disconnect', { password, space });
-/** The recovery kit again, on a paired device that kept the account key. */
-export const syncRecoveryCode = (password: string, space?: SpaceRef) =>
-  invoke<Connected>('sync_recovery_code', { password, space });
 
 /**
  * Sign in to UwULock and sync through it. `twoFactor` once the server asked
- * for a code, `acceptSpace` once the person agreed to another space.
+ * for a code, `acceptSpace` once the person agreed to another space. On a
+ * device still paired with UwUSync this is the move: it ends that pairing,
+ * and what the device has goes to the UwULock account.
  */
 export const lockSignIn = (
   serverUrl: string,
@@ -284,25 +194,5 @@ export const lockSendEmailCode = (
   space?: SpaceRef,
 ) => invoke<void>('lock_send_email_code', { serverUrl, email, password, space });
 
-/** The one-click move from UwUSync to UwULock. */
-export const lockMove = (
-  serverUrl: string,
-  email: string,
-  password: string,
-  twoFactor: TwoFactorInput | null,
-  acceptSpace: AcceptSpace | null,
-  space?: SpaceRef,
-) =>
-  invoke<LockOutcome>('lock_move', { serverUrl, email, password, twoFactor, acceptSpace, space });
-
-/** After the move: remove this device from UwUSync, or leave it listed there. */
-export const lockLeaveUwusync = (revoke: boolean, space?: SpaceRef) =>
-  invoke<void>('lock_leave_uwusync', { revoke, space });
-export const lockForgetMove = (space?: SpaceRef) => invoke<void>('lock_forget_move', { space });
 export const lockSignOut = (password: string, space?: SpaceRef) =>
   invoke<void>('lock_sign_out', { password, space });
-
-/** A pasted setup code, from `uwusync-server invite`. */
-export const isSetupCode = (text: string) => text.trim().startsWith('uwu1_');
-/** A pasted pairing code, from "add a device" on another device. */
-export const isPasteablePairing = (text: string) => text.trim().startsWith('uwu2_');

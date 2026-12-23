@@ -269,15 +269,6 @@ pub(crate) async fn space_remove(
             return Err(SyncFailure::VaultLocked);
         }
 
-        // What the server is told afterwards, taken while its store is here.
-        let paired = store.sync_state()?;
-        let leaving = match paired.device_id.filter(|_| paired.paired()) {
-            Some(me) => sync::server(store, &target.sync)
-                .ok()
-                .map(|server| (server, me)),
-            None => None,
-        };
-
         // Nothing of this server's runs or holds its store from here on. No
         // pass in particular: what moves away is deleted on this device only,
         // and a pass would delete it for the server's other devices too.
@@ -309,11 +300,6 @@ pub(crate) async fn space_remove(
             return Err(failure);
         }
 
-        if let Some((server, me)) = leaving {
-            if let Err(error) = server.revoke(me, None) {
-                tracing::info!(%error, "the server could not be told this device left");
-            }
-        }
         rechain(app);
         app.state::<Syncs>().poke();
         Ok(())

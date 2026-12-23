@@ -1,9 +1,8 @@
 //! Talking to a UwULock Server over HTTPS: the login of a suite app, the
 //! extras key, the space, and the records.
 //!
-//! Blocking, like [`crate::http`], and for the same reason: it belongs to the
-//! sync thread. The same rules too — https, or plain http to this machine only;
-//! no redirects; answers read up to a limit. What is different is the session:
+//! Blocking, because it belongs to the sync thread. Https, or plain http to
+//! this machine only; no redirects; answers read up to a limit. What is different is the session:
 //! an access token for an hour and a refresh token that is replaced at every
 //! refresh, so a new one is handed to whoever keeps it ([`Lock::keeping`])
 //! before the old one is forgotten, and two threads never refresh at once.
@@ -133,12 +132,42 @@ pub fn normalize_server(input: &str) -> Result<String, TransportError> {
     }
     url.set_path(&path);
     let base = url.as_str().trim_end_matches('/').to_string();
-    if !crate::http::safe_address(&base) {
+    if !safe_address(&base) {
         return Err(TransportError::Refused(
             "a UwULock Server must be reached over https (localhost may use http)".into(),
         ));
     }
     Ok(base)
+}
+
+/// Whether this is an address a secret may be sent to. Plain HTTP reaches no
+/// further than this machine, where there is no network in between to listen.
+///
+/// Parsed the way reqwest will parse it, not by hand: `http://localhost:1@evil`
+/// is a request to `evil` with `localhost` as its user name.
+pub(crate) fn safe_address(base: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(base) else {
+        return false;
+    };
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return false;
+    }
+    let Some(host) = url.host() else {
+        return false;
+    };
+    match url.scheme() {
+        "https" => true,
+        "http" => match host {
+            url::Host::Domain(name) => name.eq_ignore_ascii_case("localhost"),
+            url::Host::Ipv4(ip) => ip.is_loopback(),
+            url::Host::Ipv6(ip) => ip.is_loopback(),
+        },
+        _ => false,
+    }
 }
 
 /// What a refused request said.
@@ -998,6 +1027,36 @@ fn decode(text: &str) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_secret_only_travels_over_tls_or_to_this_machine() {
+        for address in [
+            "https://nas.example:8443",
+            "https://uwussh.example.com",
+            "http://localhost:8443",
+            "http://127.0.0.1:8443",
+            "http://[::1]:8443",
+        ] {
+            assert!(safe_address(address), "{address}");
+        }
+        for address in [
+            "http://nas.example:8443",
+            "http://192.0.2.5:8443",
+            "http://uwussh.example.com",
+            "nas.example:8443",
+            "ftp://nas.example",
+            "",
+            // The user-name trick: the request would go to evil.example.
+            "http://localhost:1@evil.example",
+            "http://localhost@evil.example/",
+            "https://user:pass@nas.example",
+            "http://localhost.evil.example",
+            "http://127.0.0.1.example",
+        ] {
+            assert!(!safe_address(address), "{address}");
+        }
+    }
+
 
     #[test]
     fn an_address_is_read_the_way_people_type_it() {

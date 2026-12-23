@@ -14,9 +14,8 @@
 //! - [`import`] — the vault and importing other clients' setups
 //! - [`backup`] — exporting to and importing from `.uwussh` files
 //! - [`sync`] — Settings → Sync and the thread that keeps devices in step
-//! - [`lock`] — the same through UwULock: signing in, the move from UwUSync,
-//!   the realtime channel
-//! - [`teams`] — vaults several accounts share, on a UwUSync server
+//! - [`lock`] — UwULock: signing in, the move away from UwUSync, the
+//!   realtime channel
 //! - [`system`] — updates, links, a fresh start for a reloaded page
 //! - [`updates`] — finding, downloading and installing new versions; only in
 //!   builds with the `self-update` feature, which the Mac App Store's is not
@@ -50,7 +49,6 @@ mod sessions;
 mod spaces;
 mod sync;
 mod system;
-mod teams;
 mod tunnels;
 #[cfg(feature = "self-update")]
 mod updates;
@@ -166,7 +164,6 @@ pub fn run() {
 
     builder
         .setup(|app| {
-            std::thread::spawn(sync::device_name);
             // macOS ends an app without asking the window; this asks the page
             // first (`onMacQuit` in App.tsx, answered through `finish_quit`),
             // which asks the person while connections are open.
@@ -330,45 +327,17 @@ pub fn run() {
             backup::read_export_file,
             backup::import_export_file,
             sync::sync_status,
-            sync::sync_connect,
-            sync::sync_join,
-            sync::sync_sso_sign_in,
-            sync::sync_sso_cancel,
-            sync::sync_sso_create,
-            sync::sync_sso_join,
-            sync::sync_offer,
-            sync::sync_wait_for_device,
-            sync::sync_cancel_offer,
-            sync::sync_devices,
-            sync::sync_revoke,
             sync::sync_now,
             sync::sync_pass_now,
             sync::sync_disconnect,
-            sync::sync_recovery_code,
             spaces::spaces_status,
             spaces::space_set_default,
             spaces::space_make_main,
             spaces::space_unlock,
             spaces::space_remove,
             spaces::space_discard_new,
-            teams::teams_status,
-            teams::team_create,
-            teams::team_rename,
-            teams::team_delete,
-            teams::team_leave,
-            teams::team_invite,
-            teams::team_invites,
-            teams::team_revoke_invite,
-            teams::team_join,
-            teams::team_members,
-            teams::team_confirm,
-            teams::team_set_role,
-            teams::team_remove,
             lock::lock_sign_in,
             lock::lock_send_email_code,
-            lock::lock_move,
-            lock::lock_leave_uwusync,
-            lock::lock_forget_move,
             lock::lock_app_sync_off,
             lock::lock_sign_out,
             system::app_flavor,

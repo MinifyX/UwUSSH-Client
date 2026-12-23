@@ -111,8 +111,7 @@ rand.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 tempfile = { version = "3", optional = true }
 
-# The Mac App Store build (`mas`): security-scoped bookmarks and the Mac's name
-# without running `scutil`. The same objc2 crates Tauri itself compiles on a
+# The Mac App Store build (`mas`): security-scoped bookmarks. The same objc2 crates Tauri itself compiles on a
 # Mac, so they add no new code, only more of their API.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
@@ -121,7 +120,6 @@ objc2-foundation = { version = "0.3", optional = true, default-features = false,
   "NSArray",
   "NSData",
   "NSError",
-  "NSHost",
   "NSString",
   "NSURL",
 ] }

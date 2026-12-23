@@ -7,7 +7,7 @@
   No tracking, no tracking domains, no data collected in Apple's sense: hosts,
   keys and passwords stay on the Mac (secrets sealed in the vault). What
   leaves it goes where the person sent it, never to MinifyX — SSH to their
-  servers, the end-to-end encrypted sync to a UwUSync or UwULock server they
+  servers, the end-to-end encrypted sync to a UwULock server they
   run, and, only if they set it up with their own key, a request typed into
   the command assistant to the AI provider they chose.
 
