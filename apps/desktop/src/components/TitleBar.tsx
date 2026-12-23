@@ -3,6 +3,7 @@ import { useTauriWindow } from '@uwusuite/design/tauri';
 import type { MouseEvent, ReactNode } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import { desktop, withKeys } from '../lib/shortcuts';
+import symbol from '../../../../brand/uwussh-taskbar-icon.svg';
 
 type Props = {
   onSettings: () => void;
@@ -43,7 +44,11 @@ export function TitleBar({ onSettings, children }: Props) {
         controls={controls}
         brand={
           <span data-uwu-reveal-origin>
-            <Wordmark product="SSH" shell="terminal" className="text-body" />
+            <Wordmark
+              product="SSH"
+              icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+              className="text-body"
+            />
           </span>
         }
         actions={

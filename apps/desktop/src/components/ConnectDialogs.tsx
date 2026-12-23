@@ -1,4 +1,4 @@
-import { Button } from '@uwusuite/design';
+import { Button, Fingerprint, PasswordInput } from '@uwusuite/design';
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { N_, t, useLanguage } from '../lib/i18n';
 import type { HostRecord, ObservedHostKey } from '../lib/session';
@@ -114,8 +114,7 @@ export function SecretPrompt({
         </p>
         <label className="field">
           <span className="sr-only">{t(SECRET_TITLES[secret])}</span>
-          <input
-            type="password"
+          <PasswordInput
             value={value}
             onChange={(e) => setValue(e.target.value)}
             autoComplete="off"
@@ -149,22 +148,28 @@ type KeyFactsProps = { observed: ObservedHostKey };
 function KeyFacts({ observed }: KeyFactsProps) {
   useLanguage();
   return (
-    <div className="key-facts">
-      <pre className="randomart" aria-label={t('Randomart des Schlüssels')}>
-        {observed.randomart}
-      </pre>
-      <dl>
-        <dt>{t('Typ')}</dt>
-        <dd>
-          <code>{observed.algorithm}</code>
-        </dd>
-        <dt>{t('Fingerprint')}</dt>
-        <dd>
-          <code className="fingerprint">{observed.fingerprint}</code>
-        </dd>
-      </dl>
-    </div>
+    <dl className="key-compare">
+      <dt>{t('Typ')}</dt>
+      <dd>
+        <code>{observed.algorithm}</code>
+      </dd>
+      <dt>{t('Fingerprint')} (SHA256)</dt>
+      <dd>
+        <Fingerprint
+          value={sha256Body(observed.fingerprint)}
+          art={observed.randomart.split('\n')}
+        />
+      </dd>
+    </dl>
   );
+}
+
+/**
+ * The package groups the value in fours and drops ':', which would turn "SHA256:" into "SHA2 56…";
+ * the label names the hash instead. shortcut: until @uwusuite/design keeps such a prefix itself.
+ */
+function sha256Body(fingerprint: string): string {
+  return fingerprint.replace(/^SHA256:/, '');
 }
 
 type TrustProps = {
@@ -276,17 +281,24 @@ export function HostKeyChanged({
         <strong>{t('Die Verbindung wurde abgebrochen. Es wurde nichts gesendet.')}</strong>
       </p>
 
+      {/* No state="changed": the dialog already says so, its alert would be read twice. */}
       <dl className="key-compare">
-        <dt>{t('Bisher vertraut')}</dt>
+        <dt>{t('Bisher vertraut')} (SHA256)</dt>
         <dd>
-          <code className="fingerprint">{trustedFingerprint}</code>
+          <Fingerprint value={sha256Body(trustedFingerprint)} art={[]} />
         </dd>
-        <dt>{t('Jetzt präsentiert')}</dt>
+        <dt>{t('Jetzt präsentiert')} (SHA256)</dt>
         <dd>
-          <code className="fingerprint">{observed.fingerprint}</code>
+          <Fingerprint
+            value={sha256Body(observed.fingerprint)}
+            art={observed.randomart.split('\n')}
+          />
+        </dd>
+        <dt>{t('Typ')}</dt>
+        <dd>
+          <code>{observed.algorithm}</code>
         </dd>
       </dl>
-      <pre className="randomart">{observed.randomart}</pre>
 
       <p className="field-hint">
         {t(

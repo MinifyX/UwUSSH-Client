@@ -1,4 +1,4 @@
-import { Button, Hint, Icon, IconButton, ICONS, Segmented, Select } from '@uwusuite/design';
+import { Button, Hint, Icon, ICONS, PasswordInput, Segmented, Select } from '@uwusuite/design';
 import { useRef, useEffect, useState, type FormEvent } from 'react';
 import { pickKeyPath } from '../lib/flavor';
 import { copyText } from '../lib/clipboard';
@@ -99,7 +99,6 @@ export function HostForm({
   /** The password field: `null` keeps what is stored. */
   const [password, setPassword] = useState<string | null>(host?.hasPassword ? null : '');
   const [forget, setForget] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -290,22 +289,13 @@ export function HostForm({
     ) : (
       <label className="field">
         <span>{label}</span>
-        <span className="input-with-button">
-          <input
-            type={showPassword ? 'text' : 'password'}
-            value={password ?? ''}
-            onChange={edit('password', (value) => setPassword(value))}
-            placeholder={t('leer lassen: beim Verbinden fragen')}
-            autoComplete="new-password"
-            aria-invalid={Boolean(errors.password)}
-          />
-          <IconButton
-            size="sm"
-            icon={showPassword ? ICONS.hide : ICONS.show}
-            label={showPassword ? t('Passwort verbergen') : t('Passwort anzeigen')}
-            onClick={() => setShowPassword((v) => !v)}
-          />
-        </span>
+        <PasswordInput
+          value={password ?? ''}
+          onChange={edit('password', (value) => setPassword(value))}
+          placeholder={t('leer lassen: beim Verbinden fragen')}
+          autoComplete="new-password"
+          aria-invalid={Boolean(errors.password)}
+        />
         {errors.password ? (
           <em className="field-error">{t(errors.password)}</em>
         ) : (

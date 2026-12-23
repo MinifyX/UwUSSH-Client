@@ -39,7 +39,6 @@
   "ohne Kommentar": "without comment",
   "mit Passphrase": "with passphrase",
   "ohne Passphrase": "without passphrase",
-  "Randomart des Schlüssels": "Randomart of the key",
   "Public Key – gehört auf den Server in ~/.ssh/authorized_keys": "Public key – goes on the server in ~/.ssh/authorized_keys",
   "Kopiert": "Copied",
   "Kopieren": "Copy",

@@ -1,4 +1,4 @@
-import { Button, Icon, ICONS } from '@uwusuite/design';
+import { Button, Icon, ICONS, NyuScene, PasswordInput } from '@uwusuite/design';
 import { useEffect, useState } from 'react';
 import {
   asBackupFailure,
@@ -21,7 +21,6 @@ import {
 } from '../lib/session';
 import { useCloseGuard } from './CloseGuard';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 import { VaultDialog } from './VaultDialog';
 
 type Props = {
@@ -310,8 +309,7 @@ export function ImportDialog({ onClose, onImported }: Props) {
             </p>
             <label className="field">
               <span>{t('Passwort der Export-Datei')}</span>
-              <input
-                type="password"
+              <PasswordInput
                 data-autofocus
                 value={password}
                 autoComplete="off"

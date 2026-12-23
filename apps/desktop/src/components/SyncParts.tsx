@@ -1,4 +1,4 @@
-import { Button, Hint, StatusDot, type StatusState } from '@uwusuite/design';
+import { Button, Hint, PasswordInput, StatusDot, type StatusState } from '@uwusuite/design';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { locale, t, useLanguage } from '../lib/i18n';
 import {
@@ -311,8 +311,7 @@ export function PasswordConfirm({
         {children}
         <label className="field">
           <span>{passwordLabel ?? t('Master-Passwort')}</span>
-          <input
-            type="password"
+          <PasswordInput
             value={password}
             autoComplete="current-password"
             onChange={(e) => setPassword(e.target.value)}

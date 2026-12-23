@@ -12,6 +12,7 @@ import {
 } from './scenes';
 import { pling } from './sound';
 import { fill, texts as t } from './texts';
+import symbol from '../../../brand/uwussh-taskbar-icon.svg';
 
 type Screen =
   'loading' | 'welcome' | 'running' | 'working' | 'done' | 'error' | 'uninstall' | 'goodbye';
@@ -103,7 +104,11 @@ function Window({
     <div className="setup-sparkles flex h-full flex-col">
       <header data-tauri-drag-region className="flex h-11 shrink-0 items-center gap-1 px-2">
         <span data-tauri-drag-region className="mr-auto pl-3">
-          <Wordmark product="SSH" shell="terminal" className="text-body" />
+          <Wordmark
+            product="SSH"
+            icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+            className="text-body"
+          />
         </span>
         <IconButton
           size="sm"
@@ -153,7 +158,7 @@ function Stage({
     <div className="animate-slide-up flex w-full flex-col items-center">
       <div
         className={clsx(
-          'pt-1 transition-[width] duration-300',
+          'pt-1 transition-[width] duration-300 [container-type:inline-size]',
           compact ? 'w-[168px]' : 'w-[272px]',
         )}
       >
@@ -328,7 +333,7 @@ export function App() {
         {showOptions && (
           <div className="setup-card animate-slide-up rounded-dialog mt-1 w-full p-3">
             <div className="flex items-center gap-2 px-2 pb-1">
-              <Icon icon={ICONS.folder} size="sm" className="text-pink-solid shrink-0" />
+              <Icon icon={ICONS.folder} size="sm" className="text-accent-solid shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="text-plum-soft text-caption block font-bold">{t.folder}</span>
                 <span className="text-meta block truncate font-semibold" title={options.dir}>
@@ -337,7 +342,7 @@ export function App() {
               </span>
               <button
                 type="button"
-                className="hover:bg-pink-tint text-pink-solid text-caption shrink-0 rounded-full px-3 py-1 font-bold"
+                className="hover:bg-accent-tint text-accent-solid text-caption shrink-0 rounded-full px-3 py-1 font-bold"
                 onClick={async () => {
                   const dir = await api.pickFolder(options.dir);
                   if (dir) setOptions({ ...options, dir });
@@ -468,13 +473,13 @@ export function App() {
       <>
         <Stage scene={<DoneScene />} title={t.doneTitle} body={t.doneBody} />
         <div className="setup-card animate-slide-up rounded-dialog mt-4 w-full px-4 py-3">
-          <p className="text-pink-solid text-caption pb-1 font-extrabold tracking-wide uppercase">
+          <p className="text-accent-solid text-caption pb-1 font-extrabold tracking-wide uppercase">
             {t.tipsTitle}
           </p>
           <ul className="flex flex-col gap-1.5">
             {t.tips.map((tip) => (
               <li key={tip} className="text-meta flex gap-2 leading-snug">
-                <Icon icon={ICONS.done} size="xs" className="text-pink-solid mt-0.5 shrink-0" />
+                <Icon icon={ICONS.done} size="xs" className="text-accent-solid mt-0.5 shrink-0" />
                 {tip}
               </li>
             ))}

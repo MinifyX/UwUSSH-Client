@@ -8,7 +8,9 @@
  */
 
 import {
+  ACCENTS,
   isFontChoice,
+  type Accent,
   type ContrastSetting,
   type FontChoice,
   type MotionSetting,
@@ -53,10 +55,11 @@ export type HighlightSettings = {
 
 export type Settings = {
   language: LanguageSetting;
-  /** Theme, contrast and motion go onto <html> through @uwusuite/design's useAppearance (lib/appearance.ts). */
+  /** Theme, contrast, motion and accent go onto <html> through @uwusuite/design's useAppearance (lib/appearance.ts). */
   theme: ThemeSetting;
   contrast: ContrastSetting;
   motion: MotionSetting;
+  accent: Accent;
   /** The interface font (@uwusuite/design's applyUiFont). The terminal's font is its own. */
   font: FontChoice;
   fontSize: number;
@@ -118,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   contrast: 'system',
   motion: 'system',
+  accent: 'pink',
   font: 'uwu',
   fontSize: 13,
   terminalFont: '',
@@ -207,6 +211,7 @@ export function sanitize(raw: unknown): Settings {
     theme: oneOf(input.theme, ['system', 'light', 'dark'] as const, d.theme),
     contrast: oneOf(input.contrast, ['system', 'normal', 'high'] as const, d.contrast),
     motion: oneOf(input.motion, ['system', 'on', 'off'] as const, d.motion),
+    accent: oneOf(input.accent, ACCENTS, d.accent),
     // A font that is no longer offered falls back to UwU Sans.
     font: isFontChoice(input.font) ? input.font : d.font,
     fontSize,

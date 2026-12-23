@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { Button, Hint, Icon, ICONS, Select, Tag } from '@uwusuite/design';
+import { Button, Hint, Icon, ICONS, NyuScene, Select, Tag } from '@uwusuite/design';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import type { Workspace } from '../lib/session';
@@ -33,7 +33,6 @@ import { useSpaces } from '../lib/teamCommands';
 import { teamsOnServer } from '../lib/teams';
 import { LockOverview, LockSignInForm, MoveDone } from './LockSync';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 import { failureText, PasswordConfirm, SpaceProvider, SyncRow, useSpace } from './SyncParts';
 
 /**

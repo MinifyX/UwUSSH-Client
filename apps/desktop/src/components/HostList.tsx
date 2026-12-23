@@ -1,6 +1,16 @@
-import { Button, Icon, IconButton, ICONS, NavIndicator } from '@uwusuite/design';
+import {
+  Button,
+  edgeByHalf,
+  Icon,
+  IconButton,
+  ICONS,
+  Menu,
+  type MenuEntry,
+  NavIndicator,
+  NyuScene,
+  startPointerDrag,
+} from '@uwusuite/design';
 import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { beginDrag, edgeByHalf, type DropTarget } from '../lib/dnd';
 import { localShellAvailable } from '../lib/flavor';
 import { t } from '../lib/i18n';
 import {
@@ -21,8 +31,6 @@ import {
 } from '../lib/settings';
 import { useSpaces } from '../lib/teamCommands';
 import { groupReadOnly, readOnlySpaces } from '../lib/teams';
-import { ContextMenu, type MenuItem } from './ContextMenu';
-import { Nyu } from './nyu/Nyu';
 import { OsIcon } from './OsIcon';
 import { Tooltip } from './Tooltip';
 
@@ -128,9 +136,8 @@ export function HostList(props: Props) {
   const settings = useSettings();
   const workspace: Workspace = settings.workspaces ? settings.activeWorkspace : 'private';
   const [query, setQuery] = useState('');
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
   const [editing, setEditing] = useState<{ from: string | null; value: string } | null>(null);
-  const [dragging, setDragging] = useState(false);
   // Hosts of a team this account only reads: they connect, but do not move or change.
   const spaces = useSpaces();
   const locked = useMemo(() => readOnlySpaces(spaces), [spaces]);
@@ -171,30 +178,29 @@ export function HostList(props: Props) {
   // ── Dragging ──────────────────────────────────────────────────────────────
 
   const dragHost = (event: React.PointerEvent, host: HostRecord) => {
-    beginDrag(event, {
-      label: host.name,
-      onStart: () => setDragging(true),
-      onEnd: () => setDragging(false),
-      accept: (element, y) => {
-        const kind = element.dataset.drop;
+    startPointerDrag(event, {
+      data: host.id,
+      cards: [{ title: host.name }],
+      accept: (element, point) => {
+        const kind = element.dataset.uwuPointerDrop;
         if (kind === 'host')
-          return element.dataset.hostId === host.id ? null : edgeByHalf(element, y);
+          return element.dataset.hostId === host.id ? null : edgeByHalf(element, point);
         if (kind === 'group' || kind === 'workspace') return 'inside';
         return null;
       },
-      onDrop: (target: DropTarget) => {
-        const data = target.data;
+      onDrop: (target) => {
+        const data = target.element.dataset;
         const to = settings.workspaces
           ? ((data.workspace as Workspace) ?? workspace)
           : host.workspace;
-        if (data.drop === 'workspace') {
+        if (data.uwuPointerDrop === 'workspace') {
           if (to === host.workspace) return;
           run(() => moveHost(host.id, to, host.groupPath, null));
           return;
         }
         const group = data.group ? data.group : null;
         let before: string | null = null;
-        if (data.drop === 'host') {
+        if (data.uwuPointerDrop === 'host') {
           before = target.edge === 'before' ? (data.hostId ?? null) : data.next || null;
           if (before === host.id) before = null;
         }
@@ -204,22 +210,21 @@ export function HostList(props: Props) {
   };
 
   const dragGroup = (event: React.PointerEvent, name: string) => {
-    beginDrag(event, {
-      label: name,
-      onStart: () => setDragging(true),
-      onEnd: () => setDragging(false),
-      accept: (element, y) => {
-        const kind = element.dataset.drop;
+    startPointerDrag(event, {
+      data: name,
+      cards: [{ title: name }],
+      accept: (element, point) => {
+        const kind = element.dataset.uwuPointerDrop;
         if (kind === 'group' && element.dataset.head === 'true' && element.dataset.group) {
-          return element.dataset.group === name ? null : edgeByHalf(element, y);
+          return element.dataset.group === name ? null : edgeByHalf(element, point);
         }
         if (kind === 'workspace' && element.dataset.workspace !== workspace) return 'inside';
         return null;
       },
       onDrop: (target) => {
-        const data = target.data;
+        const data = target.element.dataset;
         const to = (data.workspace as Workspace) ?? workspace;
-        if (data.drop === 'workspace') {
+        if (data.uwuPointerDrop === 'workspace') {
           run(() => moveGroup(workspace, name, to, null));
           return;
         }
@@ -267,7 +272,7 @@ export function HostList(props: Props) {
         locked.has(host.space)
           ? { label: t('Ansehen'), icon: ICONS.show, onSelect: () => props.onEdit(host) }
           : { label: t('Bearbeiten'), icon: ICONS.edit, onSelect: () => props.onEdit(host) },
-        ...(locked.has(host.space) ? [] : (['separator'] as MenuItem[])),
+        ...(locked.has(host.space) ? [] : (['separator'] as MenuEntry[])),
         ...(settings.workspaces && !locked.has(host.space)
           ? [
               {
@@ -382,7 +387,7 @@ export function HostList(props: Props) {
       <li
         key={host.id}
         className="host-row"
-        data-drop={draggable ? 'host' : undefined}
+        data-uwu-pointer-drop={draggable ? 'host' : undefined}
         data-host-id={host.id}
         data-next={next?.id ?? ''}
         data-workspace={host.workspace}
@@ -482,7 +487,7 @@ export function HostList(props: Props) {
   const groupNames = sections.flatMap((section) => (section.name ? [section.name] : []));
 
   return (
-    <aside className="sidebar" data-dragging={dragging || undefined}>
+    <aside className="sidebar">
       <div className="sidebar-head">
         <h2>{t('Hosts')}</h2>
         <span className="spacer" />
@@ -523,7 +528,7 @@ export function HostList(props: Props) {
               type="button"
               role="radio"
               aria-checked={id === workspace}
-              data-drop="workspace"
+              data-uwu-pointer-drop="workspace"
               data-workspace={id}
               onClick={() => updateSettings({ activeWorkspace: id })}
               title={t('{workspace} · Hosts hierher ziehen, um sie zu verschieben', {
@@ -614,7 +619,7 @@ export function HostList(props: Props) {
                   <ul
                     key="ungrouped"
                     className="host-list host-dropzone"
-                    data-drop="group"
+                    data-uwu-pointer-drop="group"
                     data-workspace={workspace}
                     data-group=""
                   >
@@ -630,14 +635,14 @@ export function HostList(props: Props) {
                 <section
                   key={`${workspace}/${name}`}
                   className="host-group"
-                  data-drop="group"
+                  data-uwu-pointer-drop="group"
                   data-workspace={workspace}
                   data-group={name}
                   style={{ animationDelay: `${Math.min(index, 8) * 18}ms` }}
                 >
                   <div
                     className="group-head"
-                    data-drop="group"
+                    data-uwu-pointer-drop="group"
                     data-head="true"
                     data-workspace={workspace}
                     data-group={name}
@@ -717,7 +722,7 @@ export function HostList(props: Props) {
 
         {!query.trim() && sections.every((section) => section.hosts.length === 0) && (
           <div className="sidebar-empty">
-            <Nyu size={72} mood={hosts.length === 0 ? 'uwu' : 'sleepy'} />
+            <NyuScene name={hosts.length === 0 ? 'uwu' : 'sleepy'} size={72} />
             <p>
               {hosts.length === 0
                 ? t('Noch keine Hosts.')
@@ -745,12 +750,12 @@ export function HostList(props: Props) {
       </div>
 
       {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
+        <Menu
+          open
+          at={menu}
           items={menu.items}
           label={t('Aktionen')}
-          onClose={() => setMenu(null)}
+          onOpenChange={(open) => open || setMenu(null)}
         />
       )}
     </aside>
