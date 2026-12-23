@@ -53,7 +53,7 @@
   content: '';
   position: absolute;
   inset: 0 -1px;
-  background: var(--uwu-pink);
+  background: var(--uwu-accent);
   opacity: 0;
   transition: opacity var(--uwu-duration-fast, 120ms);
   pointer-events: none;
@@ -136,7 +136,7 @@
 .tab[data-active='true'] {
   background: var(--uwu-canvas);
   color: var(--uwu-ink);
-  box-shadow: inset 0 2px 0 var(--uwu-pink);
+  box-shadow: inset 0 2px 0 var(--uwu-accent);
 }
 
 .tab-select {
@@ -168,7 +168,7 @@
 }
 
 .tab .dot[data-state='connecting'] {
-  background: var(--uwu-pink);
+  background: var(--uwu-accent);
   animation: tab-pulse 1s ease-in-out infinite;
 }
 
@@ -189,8 +189,8 @@
   min-width: 17px;
   padding: 0 5px;
   border-radius: var(--uwu-radius-pill);
-  background: var(--uwu-pink-tint);
-  color: var(--uwu-pink-ink);
+  background: var(--uwu-accent-tint);
+  color: var(--uwu-accent-ink);
   font-size: 10.5px;
   line-height: 17px;
   text-align: center;
@@ -220,8 +220,8 @@
 }
 
 .tab-close:hover:not(:disabled) {
-  background: var(--uwu-pink-tint);
-  color: var(--uwu-pink-ink);
+  background: var(--uwu-accent-tint);
+  color: var(--uwu-accent-ink);
 }
 
 .tab-sidebar {
@@ -366,7 +366,7 @@
 
 /* Pink is for what is selected: the pane the keyboard types into. */
 .terminal-wrap[data-split] > [data-focused] {
-  outline: 1px solid var(--uwu-pink);
+  outline: 1px solid var(--uwu-accent);
   outline-offset: 2px;
 }
 
@@ -430,7 +430,7 @@
   position: absolute;
   inset: 12px 3px;
   border-radius: var(--uwu-radius-pill);
-  background: var(--uwu-pink);
+  background: var(--uwu-accent);
   opacity: 0;
   transition: opacity var(--uwu-duration-fast, 120ms);
 }
@@ -460,7 +460,7 @@
 }
 
 .terminal-host ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--uwu-pink) 70%, transparent) padding-box;
+  background: color-mix(in srgb, var(--uwu-accent) 70%, transparent) padding-box;
 }
 
 /* What the terminal opens in: no padding of its own, so it measures true. */
@@ -506,8 +506,8 @@
 
 /* Pressed (files panel open, split on): the selected look. */
 .toolbar-button[data-on] {
-  background: var(--uwu-pink-tint);
-  color: var(--uwu-pink-ink);
+  background: var(--uwu-accent-tint);
+  color: var(--uwu-accent-ink);
 }
 
 /* A narrow window cuts the login first, then drops the words: icons and tooltips stay. */
@@ -562,7 +562,8 @@
 }
 
 .pane-scene {
-  width: 220px;
+  height: 148px;
+  width: auto;
 }
 
 @keyframes overlay-in {
@@ -583,7 +584,7 @@
   max-width: calc(100% - 40px);
   padding: 8px 8px 8px 14px;
   border-radius: var(--uwu-radius-pill);
-  border: 1px solid var(--uwu-pink);
+  border: 1px solid var(--uwu-accent);
   background: var(--uwu-surface);
   box-shadow: var(--uwu-shadow-float);
   font-size: 13px;
@@ -592,7 +593,7 @@
 
 .password-helper > svg {
   flex: none;
-  color: var(--uwu-pink-solid);
+  color: var(--uwu-accent-solid);
 }
 
 .password-helper span {

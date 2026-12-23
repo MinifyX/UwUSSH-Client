@@ -1,4 +1,4 @@
-import { Button, Hint, ICONS, Select } from '@uwusuite/design';
+import { Button, Hint, ICONS, NyuScene, PasswordInput, Select } from '@uwusuite/design';
 import { useState } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import {
@@ -15,7 +15,6 @@ import {
   type SyncStatus,
   type TwoFactorMethod,
 } from '../lib/sync';
-import { NyuScene } from './nyu/scenes';
 import {
   ago,
   APP_SYNC_OFF,
@@ -256,8 +255,7 @@ export function LockSignInForm({
           </label>
           <label className="field">
             <span>{t('Master-Passwort')}</span>
-            <input
-              type="password"
+            <PasswordInput
               value={password}
               autoFocus={server.length > 0}
               autoComplete="current-password"

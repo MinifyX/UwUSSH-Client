@@ -1,10 +1,9 @@
-import { Button, Hint } from '@uwusuite/design';
+import { Button, Hint, NyuScene, PasswordInput } from '@uwusuite/design';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import { systemName } from '../lib/platform';
 import { createVault, repairVault, unlockVault, vaultState } from '../lib/session';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 
 type Props = {
   /** Why the vault is needed right now, in one sentence. */
@@ -154,9 +153,8 @@ export function VaultDialog({ reason, cancelLabel = t('Abbrechen'), onDone, onCa
           </p>
           <label className="field">
             <span>{t('Master-Passwort')}</span>
-            <input
+            <PasswordInput
               ref={passwordRef}
-              type="password"
               value={password}
               autoComplete={fresh ? 'new-password' : 'current-password'}
               onChange={(e) => setPassword(e.target.value)}
@@ -188,8 +186,7 @@ export function VaultDialog({ reason, cancelLabel = t('Abbrechen'), onDone, onCa
           {fresh && (
             <label className="field">
               <span>{t('Wiederholen')}</span>
-              <input
-                type="password"
+              <PasswordInput
                 value={confirm}
                 autoComplete="new-password"
                 onChange={(e) => setConfirm(e.target.value)}

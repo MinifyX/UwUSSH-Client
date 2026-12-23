@@ -1,4 +1,4 @@
-import { Button, ICONS, Segmented } from '@uwusuite/design';
+import { Button, Fingerprint, ICONS, NyuScene, PasswordInput, Segmented } from '@uwusuite/design';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyText } from '../../lib/clipboard';
 import { t, useLanguage } from '../../lib/i18n';
@@ -17,7 +17,6 @@ import {
   type KeyRecord,
   type PrivateFormat,
 } from '../../lib/keys';
-import { NyuScene } from '../nyu/scenes';
 import { NyuLaserPad } from './NyuLaserPad';
 import './keygen.css';
 
@@ -308,8 +307,7 @@ export function KeygenPanel({ comment = '', onStore, storeLabel, onStored, onSte
         <div className="form-row">
           <label className="field grow">
             <span>{t('Passphrase (optional)')}</span>
-            <input
-              type="password"
+            <PasswordInput
               value={passphrase}
               autoComplete="new-password"
               onChange={(e) => setPassphrase(e.target.value)}
@@ -317,8 +315,7 @@ export function KeygenPanel({ comment = '', onStore, storeLabel, onStored, onSte
           </label>
           <label className="field grow">
             <span>{t('Wiederholen')}</span>
-            <input
-              type="password"
+            <PasswordInput
               value={repeat}
               autoComplete="new-password"
               aria-invalid={mismatch}
@@ -422,21 +419,15 @@ export function KeygenPanel({ comment = '', onStore, storeLabel, onStored, onSte
         </div>
       </div>
 
-      <div className="key-facts">
-        <pre className="randomart selectable" aria-label={t('Randomart des Schlüssels')}>
-          {info.randomart}
-        </pre>
-        <dl>
-          <dt>Fingerprint (SHA-256)</dt>
-          <dd>
-            <code className="fingerprint selectable">{info.fingerprintSha256}</code>
-          </dd>
-          <dt>Fingerprint (MD5)</dt>
-          <dd>
-            <code className="fingerprint selectable">{info.fingerprintMd5}</code>
-          </dd>
-        </dl>
-      </div>
+      <Fingerprint
+        value={info.fingerprintSha256.replace(/^SHA256:/, '')}
+        art={info.randomart.split('\n')}
+        caption="SHA256"
+        className="selectable"
+      />
+      <p className="field-hint selectable">
+        MD5 <code className="fingerprint">{info.fingerprintMd5}</code>
+      </p>
 
       <label className="field">
         <span>{t('Public Key – gehört auf den Server in ~/.ssh/authorized_keys')}</span>

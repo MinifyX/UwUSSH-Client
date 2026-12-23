@@ -3,6 +3,9 @@ import {
   Icon,
   IconButton,
   ICONS,
+  Menu,
+  type MenuEntry,
+  NyuScene,
   StatusDot,
   StatusLine,
   type StatusState,
@@ -16,9 +19,7 @@ import { useSettings } from '../lib/settings';
 import { syncStatus, type SyncStatus } from '../lib/sync';
 import type { Tab } from '../lib/tabs';
 import type { TunnelStatus } from '../lib/tunnels';
-import { ContextMenu, type MenuItem } from './ContextMenu';
 import { shownSections } from './HostList';
-import { NyuScene } from './nyu/scenes';
 import { OsIcon } from './OsIcon';
 import { ago, syncDot } from './SyncParts';
 
@@ -58,7 +59,7 @@ export function Home(props: Props) {
   const workspace: Workspace = settings.workspaces ? settings.activeWorkspace : 'private';
   const [quick, setQuick] = useState('');
   const [quickError, setQuickError] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null);
   const [vault, setVault] = useState<string | null>(null);
   const [sync, setSync] = useState<SyncStatus | null>(null);
 
@@ -396,12 +397,12 @@ export function Home(props: Props) {
       </aside>
 
       {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
+        <Menu
+          open
+          at={menu}
           items={menu.items}
           label={t('Aktionen')}
-          onClose={() => setMenu(null)}
+          onOpenChange={(open) => open || setMenu(null)}
         />
       )}
     </div>

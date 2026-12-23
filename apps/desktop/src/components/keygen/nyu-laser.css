@@ -14,17 +14,17 @@
   aspect-ratio: 7 / 4;
   overflow: hidden;
   border-radius: var(--uwu-radius-card);
-  background-color: var(--uwu-pink-tint);
+  background-color: var(--uwu-accent-tint);
   background-image:
     radial-gradient(
       ellipse 55% 65% at 50% 70%,
       color-mix(in srgb, var(--uwu-surface) 45%, transparent),
       transparent
     ),
-    linear-gradient(color-mix(in srgb, var(--uwu-pink) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--uwu-accent) 12%, transparent) 1px, transparent 1px),
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--uwu-pink) 12%, transparent) 1px,
+      color-mix(in srgb, var(--uwu-accent) 12%, transparent) 1px,
       transparent 1px
     );
   background-size:
@@ -44,14 +44,14 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px dashed color-mix(in srgb, var(--uwu-pink) 50%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--uwu-accent) 50%, transparent);
   border-radius: inherit;
   pointer-events: none;
   transition: border-color 160ms ease;
 }
 
 .nyu-laser-pad[data-active='true'][data-inside='true']::after {
-  border-color: var(--uwu-pink);
+  border-color: var(--uwu-accent);
 }
 
 .nyu-laser-pad[data-active='false'] {
@@ -60,12 +60,12 @@
 
 .nyu-laser-pad[data-active='false']::after {
   border-style: solid;
-  border-color: color-mix(in srgb, var(--uwu-pink) 30%, transparent);
+  border-color: color-mix(in srgb, var(--uwu-accent) 30%, transparent);
 }
 
 /* More specific than app.css's global ring, which would square off the corners. */
 .nyu-laser-pad:focus-visible {
-  outline: 2px solid var(--uwu-pink);
+  outline: 2px solid var(--uwu-accent);
   outline-offset: 3px;
   border-radius: var(--uwu-radius-card);
 }
@@ -156,60 +156,12 @@
 
 /* ── Nyu on the mat ────────────────────────────────────── */
 
-.nyu-laser-tail,
-.nyu-laser-breathe,
 .nyu-laser-bubble,
 .nyu-laser-twinkle,
 .nyu-laser-burst,
 .nyu-laser-confetto,
 .nyu-laser-print {
   transform-box: fill-box;
-}
-
-.nyu-laser-tail {
-  transform-origin: 12% 90%;
-  animation: nyu-laser-swish 2.8s ease-in-out infinite;
-}
-
-/* The tail is a stroke, so its die-cut edge has to be as wide as the stroke plus the body's edge. */
-.nyu-edge .nyu-laser-tail-line {
-  stroke-width: 41;
-}
-
-.nyu-laser-pad[data-pose='crouch'] .nyu-laser-tail {
-  animation-duration: 0.5s;
-}
-
-.nyu-laser-pad:is([data-pose='sleep'], [data-pose='calm']) .nyu-laser-tail {
-  animation-duration: 5s;
-}
-
-/* Mid-pounce the tail streams out low, clear of the reaching paw. */
-.nyu-laser-pad:is([data-pose='pounce'], [data-pose='caught']) .nyu-laser-tail {
-  animation: none;
-  transform: rotate(26deg);
-}
-
-.nyu-laser-breathe {
-  transform-origin: 50% 100%;
-}
-
-.nyu-laser-pad:is([data-pose='idle'], [data-pose='wonder'], [data-pose='sleep'], [data-pose='calm'])
-  .nyu-laser-breathe {
-  animation: nyu-laser-breathe 3.4s ease-in-out infinite;
-}
-
-/* Ears flick while she wiggles before the pounce. The keyframes are nyu.css's. */
-.nyu-laser-pad[data-pose='crouch'] .nyu-ear-l {
-  animation: nyu-ear-l 480ms ease-in-out infinite;
-}
-
-.nyu-laser-pad[data-pose='crouch'] .nyu-ear-r {
-  animation: nyu-ear-r 480ms ease-in-out 120ms infinite;
-}
-
-.nyu-laser-pad[data-pose='idle'] .nyu-laser-glance {
-  animation: nyu-laser-glance 6s ease-in-out infinite;
 }
 
 .nyu-laser-bubble {
@@ -246,7 +198,7 @@
 /* ── Progress ──────────────────────────────────────────── */
 
 .nyu-laser-print-empty {
-  fill: var(--uwu-pink);
+  fill: var(--uwu-accent);
   opacity: 0.22;
 }
 
@@ -280,46 +232,6 @@
 :root[data-motion='reduced'] .nyu-laser *,
 :root[data-motion='reduced'] .nyu-laser *::after {
   animation: none !important;
-}
-
-@keyframes nyu-laser-swish {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  35% {
-    transform: rotate(-10deg);
-  }
-  70% {
-    transform: rotate(6deg);
-  }
-}
-
-@keyframes nyu-laser-breathe {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  50% {
-    transform: scale(1.012, 0.975);
-  }
-}
-
-@keyframes nyu-laser-glance {
-  0%,
-  38%,
-  86%,
-  100% {
-    transform: translate(0, 0);
-  }
-  44%,
-  58% {
-    transform: translate(-5px, 0);
-  }
-  64%,
-  80% {
-    transform: translate(5px, -1px);
-  }
 }
 
 @keyframes nyu-laser-pop {

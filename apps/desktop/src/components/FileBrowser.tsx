@@ -1,7 +1,16 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { Button, Icon, IconButton, ICONS } from '@uwusuite/design';
+import {
+  Button,
+  Icon,
+  IconButton,
+  ICONS,
+  Menu,
+  type MenuEntry,
+  NyuScene,
+  PasswordInput,
+  startPointerDrag,
+} from '@uwusuite/design';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { beginDrag } from '../lib/dnd';
 import {
   asFilesFailure,
   cancelTransfer,
@@ -39,9 +48,7 @@ import { hasPrimaryModifier } from '../lib/keymap';
 import { platform } from '../lib/platform';
 import type { HostRecord } from '../lib/session';
 import { desktop, withKeys } from '../lib/shortcuts';
-import { ContextMenu, type MenuItem } from './ContextMenu';
 import { Modal } from './Modal';
-import { NyuScene } from './nyu/scenes';
 
 type Side = 'local' | 'remote';
 
@@ -837,8 +844,7 @@ export function FileBrowser({ host, open, onLive }: Props) {
                   </label>
                   <label className="field">
                     <span>{t('Passwort für die Freigabe')}</span>
-                    <input
-                      type="password"
+                    <PasswordInput
                       value={ask.password}
                       autoComplete="off"
                       onChange={(e) => setAsk({ ...ask, password: e.target.value })}
@@ -928,7 +934,7 @@ function FilePane(props: PaneProps) {
   const selectedEntries = pane.entries.filter((e) => pane.selected.has(e.name));
   const canTransfer = props.canTransfer && selectedEntries.length > 0;
 
-  const menuItems = (): MenuItem[] => [
+  const menuItems = (): MenuEntry[] => [
     {
       label: props.transferLabel,
       icon: props.transferIcon === 'upload' ? ICONS.upload : ICONS.download,
@@ -977,10 +983,11 @@ function FilePane(props: PaneProps) {
 
   const startDrag = (event: React.PointerEvent, entry: Entry) => {
     const dragged = pane.selected.has(entry.name) ? selectedEntries : [entry];
-    beginDrag(event, {
-      label: dragged.length === 1 ? dragged[0]!.name : t('{n} Elemente', { n: dragged.length }),
+    startPointerDrag(event, {
+      data: dragged,
+      cards: dragged.map((d) => ({ title: d.name })),
       accept: (element) => {
-        const kind = element.dataset.drop;
+        const kind = element.dataset.uwuPointerDrop;
         if (kind === 'file-pane') return element.dataset.side !== side ? 'inside' : null;
         if (kind === 'file-folder') {
           const path = element.dataset.path ?? '';
@@ -989,8 +996,9 @@ function FilePane(props: PaneProps) {
         return null;
       },
       onDrop: (target) => {
-        const toSide = target.data.side as Side;
-        const folder = target.data.drop === 'file-folder' ? target.data.path : target.data.folder;
+        const data = target.element.dataset;
+        const toSide = data.side as Side;
+        const folder = data.uwuPointerDrop === 'file-folder' ? data.path : data.folder;
         if (toSide && folder)
           props.onDragOut(
             dragged.map((d) => d.path),
@@ -1006,7 +1014,7 @@ function FilePane(props: PaneProps) {
       data-file-pane={side}
       data-root={props.root || undefined}
       data-dropping={props.dropping || undefined}
-      data-drop="file-pane"
+      data-uwu-pointer-drop="file-pane"
       data-side={side}
       data-folder={pane.path}
       aria-label={props.title}
@@ -1128,7 +1136,7 @@ function FilePane(props: PaneProps) {
               role="row"
               aria-selected={pane.selected.has(entry.name)}
               data-kind={entry.kind}
-              data-drop={entry.kind === 'dir' ? 'file-folder' : undefined}
+              data-uwu-pointer-drop={entry.kind === 'dir' ? 'file-folder' : undefined}
               data-path={entry.path}
               data-side={side}
               onPointerDown={(event) => startDrag(event, entry)}
@@ -1218,12 +1226,12 @@ function FilePane(props: PaneProps) {
         </Button>
       </footer>
       {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
+        <Menu
+          open
+          at={menu}
           items={menuItems()}
           label={t('Aktionen')}
-          onClose={() => setMenu(null)}
+          onOpenChange={(open) => open || setMenu(null)}
         />
       )}
     </section>

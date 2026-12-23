@@ -34,7 +34,7 @@ place that stays a terminal.
   UwU Sans. The terminal's font is its own setting.
 - UwUKeygen (`apps/keygen`) uses the desktop's components and sheets; the
   installer (`apps/setup`) is the package's installer look: always light, the
-  tile gradient, plum text, Nyu packing the box.
+  tile gradient, plum text, the painted Nyu.
 
 ## What is UwUSSH's own
 
@@ -78,9 +78,12 @@ place that stays a terminal.
   in its brand colour with two little cat ears. Lucide has no system logos and
   the suite uses no company logos as icons; these only evoke the system, so
   they stay in the app.
-- **Nyu** is the package's `terminal` shell. The scenes (`components/nyu/scenes.tsx`,
-  the installer's and UwUKeygen's laser pad, where Nyu chases the cursor while
-  the key's randomness is collected) are UwUSSH's.
+- **Nyu** is the package's painted Nyu (`<NyuScene>`, `<Nyu pose>`; app pose
+  `terminal`). The poses are private: release builds load them from `/nyu/`
+  (the `nyu-assets` action with the secret `NYU_TOKEN`); without them the app
+  shows no Nyu. UwUKeygen's laser pad (`NyuLaserPad`) is UwUSSH's own: the mat,
+  the dot and the paw prints, with Nyu's painted poses moving over it, never
+  squashed. It has no pose of its own yet.
 
 ## macOS
 
@@ -99,7 +102,10 @@ ask first while connections are open (`uwu-macos`, `onMacQuit`).
 
 ## App icons
 
-`brand/` has UwUSSH's and UwUKeygen's app, taskbar, small and symbol icons.
+`brand/` has UwUSSH's and UwUKeygen's sticker icons from UwUSuite-Design
+2.9.1 (`brand/app-icons-v2`): the app icon and the taskbar icon, which is also
+the symbol in the wordmark. The small cut and the mono symbol come once the
+package has them.
 `pnpm exec uwu-icons --brand ../../brand --name uwussh` in `apps/desktop` (and
 `--name uwukeygen` in `apps/keygen`) regenerates every platform file, the Dock
 icon in Apple's grid.

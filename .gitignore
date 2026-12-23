@@ -60,3 +60,6 @@ apps/desktop/e2e/shots/
 
 # Agent worktrees
 .claude/worktrees/
+
+# Nyu's painted poses (private, filled by the nyu-assets action in CI)
+apps/*/public/nyu/

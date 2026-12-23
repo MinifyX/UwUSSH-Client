@@ -312,19 +312,6 @@ export function inviteRemaining(expiresMs: number, nowMs: number): Remaining | n
   return { unit: 'minutes', n: Math.max(1, Math.ceil(left / MINUTE)) };
 }
 
-/**
- * A fingerprint in rows of a few groups, to read out and compare line by
- * line. The groups are the backend's; this only breaks the line.
- */
-export function fingerprintRows(fingerprint: string, perRow = 4): string[] {
-  const groups = fingerprint.split(/[\s:-]+/).filter(Boolean);
-  const rows: string[] = [];
-  for (let at = 0; at < groups.length; at += perRow) {
-    rows.push(groups.slice(at, at + perRow).join(' '));
-  }
-  return rows;
-}
-
 // ── Where a host is filed ───────────────────────────────────────────────────
 
 export function isTeam(space: SpaceInfo): boolean {

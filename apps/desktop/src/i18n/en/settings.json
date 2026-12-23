@@ -355,5 +355,7 @@
   "Recovery-Code": "Recovery code",
   "Steht im Recovery-Kit. Ein verbundenes Gerät zeigt ihn unter Sync → Recovery-Kit.": "It's in the recovery kit. A connected device shows it under Sync → Recovery kit.",
   "UwUAuth sieht dein Master-Passwort nie, und eine Anmeldung dort öffnet deinen Tresor nicht.": "UwUAuth never sees your master password, and signing in there doesn't open your vault.",
-  "Die Anmeldung mit UwUAuth hat nicht geklappt: {reason}": "Signing in with UwUAuth didn't work: {reason}"
+  "Die Anmeldung mit UwUAuth hat nicht geklappt: {reason}": "Signing in with UwUAuth didn't work: {reason}",
+  "Akzentfarbe": "Accent color",
+  "Knöpfe, Auswahl und Fokus. Das Terminal behält seine Farben.": "Buttons, selection and focus. The terminal keeps its colors."
 }

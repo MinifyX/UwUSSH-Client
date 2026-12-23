@@ -15,6 +15,7 @@ import { language, N_, t } from '@desktop/lib/i18n';
 import { updateSettings, useSettings } from '@desktop/lib/settings';
 import { desktop } from '@desktop/lib/shortcuts';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import symbol from '../../../brand/uwukeygen-taskbar-icon.svg';
 
 const TITLES: Record<Step, string> = {
   settings: N_('Neuer SSH-Schlüssel'),
@@ -119,7 +120,13 @@ export function App() {
           <TitleBar
             platform={desktop}
             controls={controls}
-            brand={<Wordmark product="Keygen" shell="terminal" className="text-body" />}
+            brand={
+              <Wordmark
+                product="Keygen"
+                icon={<img src={symbol} alt="" className="h-[1.3em] w-auto" />}
+                className="text-body"
+              />
+            }
             actions={
               <TitleBarAction label={themeLabel} onClick={toggleTheme}>
                 <Icon icon={dark ? ICONS.lightTheme : ICONS.darkTheme} size="md" />

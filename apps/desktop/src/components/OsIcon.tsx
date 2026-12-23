@@ -8,7 +8,7 @@
  * readable on a dark sidebar.
  */
 
-import { NYU } from '@uwusuite/design';
+import { NYU } from '@uwusuite/design/nyu-svg';
 import type { ReactNode } from 'react';
 import { N_, t, useLanguage } from '../lib/i18n';
 

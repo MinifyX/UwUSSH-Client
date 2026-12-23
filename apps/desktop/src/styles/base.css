@@ -60,7 +60,7 @@
   width: 88px;
 }
 
-.field > span:not(.input-with-button) {
+.field > span {
   font-size: 12px;
   font-weight: 600;
   color: var(--uwu-muted);
@@ -125,7 +125,7 @@
   margin: 2px 0 0;
   width: 16px;
   height: 16px;
-  accent-color: var(--uwu-pink-solid);
+  accent-color: var(--uwu-accent-solid);
   flex: none;
 }
 
@@ -154,7 +154,8 @@
 }
 
 .dialog-scene {
-  width: 180px;
+  height: 120px;
+  width: auto;
   justify-self: center;
   margin: -4px 0 -6px;
 }

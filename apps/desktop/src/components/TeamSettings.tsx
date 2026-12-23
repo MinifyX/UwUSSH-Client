@@ -1,4 +1,4 @@
-import { Button, Card, Hint, Icon, ICONS, Select, Tag } from '@uwusuite/design';
+import { Button, Card, Fingerprint, Hint, Icon, ICONS, Select, Tag } from '@uwusuite/design';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { t, useLanguage } from '../lib/i18n';
 import {
@@ -39,7 +39,6 @@ import { ago, copy, SyncRow } from './SyncParts';
 import {
   AskDialog,
   attentionText,
-  Fingerprint,
   FormDialog,
   NoticeDialog,
   remainingText,
@@ -263,9 +262,7 @@ function ServerSection({
             )}
           </p>
           {server.fingerprint ? (
-            <Card className="team-code-card p-4">
-              <Fingerprint value={server.fingerprint} large />
-            </Card>
+            <Fingerprint value={server.fingerprint} />
           ) : (
             <p className="setting-description">
               {t('Dein Fingerabdruck steht gleich oben auf dieser Seite.')}
@@ -946,10 +943,7 @@ function ConfirmMember({
                 role: t(ROLE_NAMES[member.role]),
               })}
         </p>
-        <Card className="team-code-card p-4">
-          <span className="setting-description">{t('Fingerabdruck von {name}', { name })}</span>
-          <Fingerprint value={member.fingerprint} large />
-        </Card>
+        <Fingerprint value={member.fingerprint} caption={t('Fingerabdruck von {name}', { name })} />
         <Hint tone="warning">
           {t(
             'Vergleiche ihn mit {name} auf einem anderen Weg – am Telefon oder persönlich. {name} findet ihn unter Einstellungen → Teams. Weicht er ab, brich ab.',

@@ -757,7 +757,7 @@ const terminalShows = (page, text) =>
     { hook: DRIVER_HOOK, text },
     { timeout: 10_000 },
   );
-const ready = (page) => page.getByText('Kein Tab offen').waitFor();
+const ready = (page) => page.getByRole('heading', { name: 'Hosts', exact: true }).first().waitFor();
 const hostsLoaded = (page) => hostButton(page, 'nas').waitFor();
 const openSettings = async (page) => {
   await page
